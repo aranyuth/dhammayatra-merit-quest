@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1E1B4B"/><stop offset="100%" stop-color="#4338CA"/></linearGradient></defs>
+  <rect width="240" height="240" rx="32" fill="url(#bg)"/>
+  <circle cx="120" cy="108" r="58" fill="#FDE047" opacity="0.22"/>
+  <path d="M120 56c12 18 18 30 18 42a18 18 0 0 1-36 0c0-12 6-24 18-42z" fill="#FBBF24"/>
+  <path d="M120 72c6 10 9 18 9 24a9 9 0 0 1-18 0c0-6 3-14 9-24z" fill="#FEF9C3"/>
+  <path d="M78 122h84l-14 38H92z" fill="#D97706"/>
+  <rect x="86" y="160" width="68" height="10" rx="5" fill="#92400E"/>
+  <text x="120" y="212" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#FEF08A">จุดประทีปบูชาธรรม</text>
+</svg>

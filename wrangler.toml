@@ -1,0 +1,18 @@
+name = "dhammayatra-merit-quest"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "dist"
+
+# สำหรับ Deploy ขึ้น Cloudflare Pages + D1 (SQLite บน Edge ฟรี)
+# 1. รัน: wrangler d1 create dhammayatra-db
+# 2. นำ database_id มาแทนค่าด้านล่าง
+# 3. รัน: wrangler d1 execute dhammayatra-db --file=./db/schema.sql
+# 4. รัน: wrangler d1 execute dhammayatra-db --file=./db/seed.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "dhammayatra-db"
+database_id = "ใส่-database-id-ของคุณ"
+
+# ล็อกวันในอนาคต (เวลาไทย): "on" = วันที่ยังไม่ถึงอ่านเนื้อหาได้แต่เช็กอิน/ทำภารกิจไม่ได้ วันที่ผ่านแล้วตามทำย้อนหลังได้
+# "off" = เปิดครบทั้ง 31 วัน (ค่าตามที่ทีม RBK ขอไว้ใน 4b37dab) — เปลี่ยนค่าแล้ว deploy ใหม่
+[vars]
+DAY_LOCK = "off"

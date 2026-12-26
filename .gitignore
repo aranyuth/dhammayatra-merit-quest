@@ -1,0 +1,20 @@
+node_modules/
+dist/
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+.wrangler/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+taste/*/source.*
+backups/
+
+# Local backups of production rows before cleanup (may contain PINs)
+data/backup-*.json
+
+# รายชื่อสมาชิกจริง ห้ามขึ้น repo
+data/vpeace_directory.json
+.dev.vars

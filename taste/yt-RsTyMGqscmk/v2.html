@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · RBK 4U Game-Feel v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<style>
+  :root { --canvas: #e4ebf5; --canvas-ink: #536075; --canvas-ink-strong: #172033; }
+  :root {
+    --taste-ground: #f8f9fc;
+    --taste-surface: #ffffff;
+    --taste-sky: #6ec0f8;
+    --taste-sky-deep: #11a2fc;
+    --taste-sky-soft: #e0f2fe;
+    --taste-crimson: #e42422;
+    --taste-crimson-bar: #c50e44;
+    --taste-navy: #2b3bba;
+    --taste-gold: #fcbd1e;
+    --taste-gold-deep: #d97706;
+    --taste-jade: #10b981;
+    --taste-jade-deep: #059669;
+    --taste-ink: #172033;
+    --taste-ink-soft: #525d73;
+    --taste-line: #cbd5e1;
+    --taste-display: "Kanit", "Plus Jakarta Sans", sans-serif;
+    --taste-sans: "Noto Sans Thai", "Plus Jakarta Sans", sans-serif;
+    --taste-radius: 16px;
+    --taste-lip: 4px;
+    --taste-ease: cubic-bezier(.34, 1.56, .64, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · RBK 4U Game-Feel (v2)
+Source:   https://www.youtube.com/shorts/RsTyMGqscmk · Intelfy UI Library (Dandy, Adopt Me, Bakery, Garden, BedWars)
+From:     v1
+Change:   Upgrade RBK 4U theme with casual-game tactile UI (Intelfy Refined tiles, ribbons, wreath, HUD & 6-tier rank crests)
+          source.png is the reference: not committed, remove it before sharing
+Feels:    playful casual-game tactility on bright RBK daylight sky; crisp ink outlines, 4px 3D lips and merit emerald progress
+Rules:    - Ground #f8f9fc and #ffffff cards; sky #11a2fc, crimson #e42422 (≤ 14%), gold #fcbd1e and jade #10b981 for progress
+          - Display in Kanit 800 at 44/48 (-0.02em) with 4px sticker stroke; tabular HUD counters in Plus Jakarta Sans 800
+          - Game controls (HUD pills, squircle tiles, buttons) carry 2px #172033 outline, top gloss sheen and 4px solid bottom lip
+          - Quest cards keep 8px crimson left bar, 16px radius and diagonal-striped emerald or sky-gold progress bars
+          - Rank crests use faceted Style-D shield geometry across 6 tiers (Bronze to Conqueror RBK) with high-contrast center cores
+          - Motion: 500ms crossfade, 300ms stagger bounce via cubic-bezier(.34,1.56,.64,1); buttons sink 3px on press
+Swaps:    Video broadcast Thai display + Intelfy game UI font → Kanit (600–800) + Noto Sans Thai (400–700) + Plus Jakarta Sans
+Avoid:    dark oppressive panels, flat web-form buttons without depth, muddy brown borders, unreadable text under 13px
+-->
+
+<template id="source-frame" data-name="Source · RBK 4U outro reference (1080×1920)" data-w="360">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 16px; box-sizing: border-box; font-family: var(--taste-sans); }
+    img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 4px 14px rgba(23,32,51,.12); }
+    .meta { margin-top: 10px; font-size: 12px; color: var(--taste-ink-soft); text-align: center; }
+  </style>
+  <img src="source.png" alt="RBK 4U YouTube Short reference frame (1080 by 1920)">
+  <div class="meta">1080×1920 · RBK 4U Shorts · frame f-215</div>
+</template>
+
+<template id="palette" data-name="Palette · RBK daylight + emerald game-feel" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .strip { display: flex; height: 112px; border-radius: 14px; overflow: hidden; border: 2px solid var(--taste-ink); box-shadow: 0 4px 0 rgba(23,32,51,.14); }
+    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; margin-top: 22px; }
+    .keys i { display: block; width: 100%; height: 18px; border-radius: 6px; margin-bottom: 8px; border: 1.5px solid rgba(23,32,51,.2); }
+    .hex { font-family: "Plus Jakarta Sans", monospace; font-weight: 700; font-size: 13px; color: var(--taste-ink); }
+    .role { color: var(--taste-ink-soft); font-size: 12px; margin-top: 2px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:48;background:#f8f9fc"></div>
+      <div style="flex:20;background:linear-gradient(135deg,#79c1fb,#11a2fc)"></div>
+      <div style="flex:12;background:#e42422"></div>
+      <div style="flex:8;background:linear-gradient(135deg,#34d399,#059669)"></div>
+      <div style="flex:5;background:#fcbd1e"></div>
+      <div style="flex:4;background:#2b3bba"></div>
+      <div style="flex:3;background:#172033"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#f8f9fc"></i><div class="hex">#f8f9fc / #ffffff</div><div class="role">ground · cards &amp; hall · 48%</div></div>
+      <div><i style="background:linear-gradient(90deg,#79c1fb,#11a2fc)"></i><div class="hex">#6ec0f8 → #11a2fc</div><div class="role">sky · headers, tiles · 20%</div></div>
+      <div><i style="background:#e42422"></i><div class="hex">#e42422 / #c50e44</div><div class="role">crimson · CTA, bar · 12%</div></div>
+      <div><i style="background:linear-gradient(90deg,#34d399,#059669)"></i><div class="hex">#10b981 → #059669</div><div class="role">jade · quest done, meter · 8%</div></div>
+      <div><i style="background:#fcbd1e"></i><div class="hex">#fcbd1e</div><div class="role">merit gold · stars, coins · 5%</div></div>
+      <div><i style="background:#2b3bba"></i><div class="hex">#2b3bba / #172033</div><div class="role">navy &amp; ink · outlines · 7%</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Kanit display, Noto Sans Thai UI & Plus Jakarta" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 28px; display: grid; grid-template-columns: auto 1fr; gap: 8px 28px; align-items: end; }
+    .aa { font-family: var(--taste-display); font-size: 92px; line-height: .88; letter-spacing: -0.02em; font-weight: 800; color: var(--taste-navy); }
+    .set { font-size: 14px; line-height: 22px; color: var(--taste-ink-soft); }
+    .weights { grid-column: 1 / -1; margin-top: 20px; border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--taste-line); font-size: 20px; }
+    .weights span { font-size: 12px; font-weight: 500; color: var(--taste-ink-soft); font-family: var(--taste-sans); }
+    .swap { grid-column: 1 / -1; margin-top: 14px; font-size: 12.5px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="card">
+    <div class="aa">กข</div>
+    <div class="set">ก ข ค ง จ ฉ ช ซ ฌ ญ ฎ ฏ ฐ ฑ ฒ ณ ด ต ถ ท ธ น บ ป ผ ฝ พ ฟ ภ ม ย ร ล ว ศ ษ ส ห ฬ อ ฮ · RBK 4U · 0123456789</div>
+    <div class="weights">
+      <div style="font-family:var(--taste-display);font-weight:800;color:var(--taste-crimson)">พลังอาสา RBK <span>Kanit 800 · hero ribbons &amp; sticker badges</span></div>
+      <div style="font-family:var(--taste-display);font-weight:700;color:var(--taste-navy)">แผนที่ 26 วัน <span>Kanit 700 · quest titles &amp; nameplates</span></div>
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;color:#059669;font-variant-numeric:tabular-nums">+1,240 PTS <span>Plus Jakarta 800 · HUD counters &amp; ranks</span></div>
+      <div style="font-family:var(--taste-sans);font-weight:600">ร่วมสร้างบุญใหญ่ไปด้วยกัน <span>Noto Sans Thai 600 · body &amp; large-text ก+</span></div>
+    </div>
+    <div class="swap">Swap: Broadcast Thai + Intelfy geometric sans → Kanit + Noto Sans Thai + Plus Jakarta Sans</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · hero sticker to HUD counter" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 220px; align-items: baseline; gap: 20px; padding: 14px 28px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 28px; }
+    .row:last-child { padding-bottom: 28px; }
+    .label { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; text-align: right; }
+    .sticker { color: var(--taste-crimson); text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 4px 10px rgba(17,162,252,.22); }
+    .hud-num { color: #172033; font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row"><span class="sticker" style="font: 800 44px/48px var(--taste-display); letter-spacing: -0.02em">รวมพลังสามัคคี</span><span class="label">display · 800 · 44/48 · −0.02em</span></div>
+  <div class="row"><span style="font: 700 28px/34px var(--taste-display); color: var(--taste-navy); letter-spacing: -0.015em">ภารกิจกัลยาณมิตร</span><span class="label">title · 700 · 28/34 · −0.015em</span></div>
+  <div class="row"><span class="hud-num" style="font: 800 22px/26px 'Plus Jakarta Sans', var(--taste-display)">+150 ดวงบุญ · LV.6</span><span class="label">HUD counter · 800 · 22/26 · tabular</span></div>
+  <div class="row"><span style="font: 600 17px/25px var(--taste-sans); color: var(--taste-ink)">หนึ่งปีมีเพียงครั้งเดียว ขอเชิญมาร่วมรับบุญ</span><span class="label">subtitle · 600 · 17/25 · 0</span></div>
+  <div class="row"><span style="font: 400 14px/20px var(--taste-sans); color: var(--taste-ink-soft)">ประจำจุดอนุสรณ์สถาน 26 วัน · อัปเดตเรียลไทม์</span><span class="label">caption · 400 · 14/20 · 0</span></div>
+</template>
+
+<template id="signature" data-name="Signature · RBK 4U unity emblem & sky radiance" data-w="760">
+  <style>
+    :host {
+      display: block;
+      position: relative;
+      overflow: hidden;
+      padding: 40px 36px 36px;
+      background:
+        radial-gradient(65% 58% at 50% 34%, #ffffff 0%, #dbeeff 28%, #79c1fb 68%, #2e8be6 100%);
+      font-family: var(--taste-display);
+      text-align: center;
+    }
+    .rainbow {
+      position: absolute;
+      inset: -140px -80px auto;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(closest-side,
+        transparent 68%,
+        rgba(255,255,255,.35) 72%,
+        rgba(125,211,252,.28) 76%,
+        rgba(253,224,71,.24) 80%,
+        rgba(252,165,165,.22) 84%,
+        transparent 88%);
+      pointer-events: none;
+    }
+    .emblem-wrap { position: relative; z-index: 1; display: inline-block; filter: drop-shadow(0 12px 24px rgba(17,162,252,.28)); }
+    .headline-red {
+      position: relative;
+      z-index: 1;
+      margin: 14px 0 0;
+      font-size: 46px;
+      line-height: 1.08;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--taste-crimson);
+      text-shadow:
+        -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff, 3px 3px 0 #fff,
+        0 3px 0 #fff, 0 -3px 0 #fff, 3px 0 0 #fff, -3px 0 0 #fff,
+        0 8px 18px rgba(17,162,252,.28);
+    }
+    .headline-navy {
+      position: relative;
+      z-index: 1;
+      margin: 2px 0 0;
+      font-size: 38px;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--taste-navy);
+      text-shadow:
+        -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff, 3px 3px 0 #fff,
+        0 3px 0 #fff, 0 -3px 0 #fff, 3px 0 0 #fff, -3px 0 0 #fff,
+        0 6px 14px rgba(17,162,252,.22);
+    }
+    .pill {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+      margin-top: 16px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.94);
+      border: 2px solid var(--taste-navy);
+      box-shadow: 0 3px 0 var(--taste-navy);
+      color: var(--taste-navy);
+      font: 800 14px/20px "Plus Jakarta Sans", sans-serif;
+      letter-spacing: .04em;
+    }
+  </style>
+  <div class="rainbow"></div>
+  <div class="emblem-wrap">
+    <svg width="200" height="200" viewBox="0 0 220 220" role="img" aria-label="RBK 4U unity ring emblem">
+      <defs>
+        <radialGradient id="coreGold" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#ffe875"/>
+          <stop offset="55%" stop-color="#fcbd1e"/>
+          <stop offset="100%" stop-color="#e59400"/>
+        </radialGradient>
+        <radialGradient id="ringSky" cx="38%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#60c8ff"/>
+          <stop offset="60%" stop-color="#11a2fc"/>
+          <stop offset="100%" stop-color="#0770c9"/>
+        </radialGradient>
+        <linearGradient id="redArc" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ff4938"/>
+          <stop offset="100%" stop-color="#d41917"/>
+        </linearGradient>
+        <path id="rbkArcText" d="M 38,144 A 82,82 0 0,0 182,144"/>
+      </defs>
+      <circle cx="110" cy="108" r="82" fill="none" stroke="#ffffff" stroke-width="34"/>
+      <circle cx="110" cy="108" r="82" fill="none" stroke="url(#redArc)" stroke-width="22"/>
+      <path d="M 35,142 A 83,83 0 0,0 185,142" fill="none" stroke="url(#redArc)" stroke-width="30" stroke-linecap="round"/>
+      <circle cx="110" cy="104" r="56" fill="#ffffff"/>
+      <circle cx="110" cy="104" r="48" fill="url(#ringSky)"/>
+      <circle cx="110" cy="104" r="25" fill="#ffffff" opacity=".45"/>
+      <circle cx="110" cy="104" r="23" fill="url(#coreGold)"/>
+      <g fill="url(#redArc)" stroke="#ffffff" stroke-width="3">
+        <circle cx="76" cy="34" r="15"/><circle cx="144" cy="34" r="15"/>
+        <circle cx="32" cy="92" r="15"/><circle cx="188" cy="92" r="15"/>
+      </g>
+      <g fill="#ffffff" opacity=".55">
+        <circle cx="72" cy="29" r="4"/><circle cx="140" cy="29" r="4"/>
+        <circle cx="28" cy="87" r="4"/><circle cx="184" cy="87" r="4"/>
+      </g>
+      <text font-family="Kanit, sans-serif" font-weight="700" font-size="14" fill="#ffffff" letter-spacing="0.4">
+        <textPath href="#rbkArcText" startOffset="50%" text-anchor="middle" dominant-baseline="central">กองรักษาบรรยากาศ</textPath>
+      </text>
+    </svg>
+  </div>
+  <h2 class="headline-red">ก้าวไปด้วยกัน</h2>
+  <div class="headline-navy">กองรักษาบรรยากาศ</div>
+  <div class="pill">RBK 4U · MERIT UNITY</div>
+</template>
+
+<template id="hud-capsules" data-name="HUD · glossy merit, streak & ก+ capsules (Grow a Garden style)" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 28px; box-sizing: border-box; font-family: var(--taste-sans); }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      background: #ffffff;
+      border-radius: 20px;
+      border: 2px solid var(--taste-ink);
+      box-shadow: 0 5px 0 rgba(23,32,51,.14);
+    }
+    .profile { display: flex; align-items: center; gap: 10px; }
+    .av {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(180deg, #93d5ff 0%, #38a8f5 100%);
+      border: 2px solid var(--taste-ink);
+      box-shadow: 0 3px 0 var(--taste-ink);
+      display: grid; place-items: center; font-size: 22px;
+    }
+    .pname { font: 700 16px/20px var(--taste-display); color: var(--taste-ink); }
+    .prank { font: 700 12px/16px var(--taste-sans); color: var(--taste-navy); }
+    .pills { display: flex; align-items: center; gap: 10px; }
+    .capsule {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px 6px 8px;
+      border-radius: 999px;
+      border: 2.5px solid var(--taste-ink);
+      box-shadow: 0 4px 0 var(--taste-ink);
+      font: 800 15px/18px "Plus Jakarta Sans", var(--taste-display);
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+    }
+    .capsule::before {
+      content: "";
+      position: absolute; left: 6px; right: 6px; top: 2px; height: 42%;
+      border-radius: 999px;
+      background: rgba(255,255,255,.36);
+      pointer-events: none;
+    }
+    .cap-gold { background: linear-gradient(180deg, #ffe26a 0%, #f59e0b 100%); color: #ffffff; text-shadow: -1.5px -1.5px 0 #172033, 1.5px -1.5px 0 #172033, -1.5px 1.5px 0 #172033, 1.5px 1.5px 0 #172033; }
+    .cap-jade { background: linear-gradient(180deg, #34d399 0%, #059669 100%); color: #ffffff; text-shadow: -1.5px -1.5px 0 #172033, 1.5px -1.5px 0 #172033, -1.5px 1.5px 0 #172033, 1.5px 1.5px 0 #172033; }
+    .cap-btn {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(180deg, #6ec0f8 0%, #11a2fc 100%);
+      border: 2.5px solid var(--taste-ink);
+      box-shadow: 0 4px 0 var(--taste-ink);
+      color: #ffffff;
+      font: 800 15px/1 var(--taste-display);
+      text-shadow: 0 1.5px 0 #0a5ea8;
+      cursor: pointer;
+      transition: transform 120ms var(--taste-ease);
+    }
+    .cap-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--taste-ink); }
+    .cap-btn:focus-visible { outline: 3px solid var(--taste-navy); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .cap-btn { transition: none; } }
+  </style>
+  <div class="bar">
+    <div class="profile">
+      <div class="av" aria-hidden="true">🌸</div>
+      <div>
+        <div class="pname">น้องอาร์ · RBK</div>
+        <div class="prank">Lv.4 Platinum · กองรักษาบรรยากาศ</div>
+      </div>
+    </div>
+    <div class="pills">
+      <div class="capsule cap-gold"><span>⭐</span><span>1,240</span></div>
+      <div class="capsule cap-jade"><span>🔥</span><span>5/26 วัน</span></div>
+      <button class="cap-btn" type="button" aria-label="สลับโหมดตัวหนังสือใหญ่">ก+</button>
+    </div>
+  </div>
+</template>
+
+<template id="game-tiles" data-name="Tile · 3D squircle nav & ribbon banners (Bakery + Adopt Me)" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 28px; box-sizing: border-box; font-family: var(--taste-display); }
+    .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .tile-wrap { display: flex; flex-direction: column; align-items: center; }
+    .tile {
+      position: relative;
+      width: 78px; height: 78px;
+      border-radius: 20px;
+      border: 3px solid var(--taste-ink);
+      box-shadow: 0 6px 0 var(--taste-ink), 0 12px 20px rgba(23,32,51,.14);
+      display: grid; place-items: center;
+      cursor: pointer;
+      transition: transform 140ms var(--taste-ease), box-shadow 140ms ease;
+    }
+    .tile::before {
+      content: "";
+      position: absolute; inset: 4px 6px auto; height: 22px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,.52), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+    .tile:hover { transform: translateY(-2px); }
+    .tile:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--taste-ink); }
+    .tile:focus-visible { outline: 3px solid var(--taste-navy); outline-offset: 4px; }
+    .t-sky { background: linear-gradient(180deg, #74ccff 0%, #1198f5 100%); }
+    .t-jade { background: linear-gradient(180deg, #5eead4 0%, #10b981 100%); }
+    .t-gold { background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%); }
+    .t-crimson { background: linear-gradient(180deg, #ff6b6b 0%, #e42422 100%); }
+    .dot {
+      position: absolute; top: -7px; right: -7px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #ef4444; border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 4px rgba(0,0,0,.25);
+      color: #fff; font: 800 11px/18px "Plus Jakarta Sans", sans-serif; text-align: center;
+    }
+    .ribbon {
+      margin-top: -10px;
+      position: relative;
+      z-index: 2;
+      padding: 4px 14px;
+      border-radius: 6px;
+      color: #ffffff;
+      font: 700 14px/18px var(--taste-display);
+      text-shadow: -1.5px -1.5px 0 #172033, 1.5px -1.5px 0 #172033, -1.5px 1.5px 0 #172033, 1.5px 1.5px 0 #172033;
+      box-shadow: 0 3px 0 rgba(23,32,51,.35);
+      transform: rotate(-1.5deg);
+    }
+    .r-sky { background: linear-gradient(90deg, #0ea5e9, #2563eb); }
+    .r-jade { background: linear-gradient(90deg, #10b981, #047857); }
+    .r-gold { background: linear-gradient(90deg, #f59e0b, #d97706); }
+    .r-crimson { background: linear-gradient(90deg, #ef4444, #be123c); }
+    @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+  </style>
+  <div class="row">
+    <div class="tile-wrap">
+      <button class="tile t-sky" type="button" aria-label="แผนที่">
+        <svg width="38" height="38" viewBox="0 0 38 38"><path d="M5 9l9-3 10 4 9-3v22l-9 3-10-4-9 3V9z" fill="#fff" stroke="#172033" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="18" r="4" fill="#fcbd1e" stroke="#172033" stroke-width="2.2"/></svg>
+      </button>
+      <div class="ribbon r-sky">แผนที่ 26 วัน</div>
+    </div>
+    <div class="tile-wrap">
+      <button class="tile t-jade" type="button" aria-label="ภารกิจ">
+        <span class="dot">4</span>
+        <svg width="38" height="38" viewBox="0 0 38 38"><rect x="7" y="6" width="24" height="27" rx="5" fill="#fff" stroke="#172033" stroke-width="2.6"/><path d="M13 15l4 4 8-8" fill="none" stroke="#059669" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="13" y1="25" x2="25" y2="25" stroke="#172033" stroke-width="2.6" stroke-linecap="round"/></svg>
+      </button>
+      <div class="ribbon r-jade">4 ภารกิจ</div>
+    </div>
+    <div class="tile-wrap">
+      <button class="tile t-gold" type="button" aria-label="การ์ดบุญ">
+        <svg width="38" height="38" viewBox="0 0 38 38"><path d="M19 5l4.2 8.5 9.4 1.4-6.8 6.6 1.6 9.3L19 26.4l-8.4 4.4 1.6-9.3-6.8-6.6 9.4-1.4z" fill="#fff" stroke="#172033" stroke-width="2.6" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="ribbon r-gold">การ์ดบุญ</div>
+    </div>
+    <div class="tile-wrap">
+      <button class="tile t-crimson" type="button" aria-label="แข่งขัน">
+        <svg width="38" height="38" viewBox="0 0 38 38"><path d="M10 8h18v7c0 5-4 9-9 9s-9-4-9-9V8z" fill="#fff" stroke="#172033" stroke-width="2.6"/><path d="M19 24v6M13 31h12" stroke="#172033" stroke-width="2.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="ribbon r-crimson">ทัวร์นาเมนต์</div>
+    </div>
+  </div>
+</template>
+
+<template id="quest-wreath" data-name="Quest · RBK merit wreath & striped board (Dandy + Adopt Me)" data-w="700">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 26px; box-sizing: border-box; font-family: var(--taste-sans); }
+    .board {
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 20px;
+      padding: 20px;
+      background: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+      border-radius: 22px;
+      border: 3px solid var(--taste-ink);
+      box-shadow: 0 7px 0 var(--taste-ink), 0 18px 34px rgba(17,162,252,.16);
+      position: relative;
+    }
+    .wreath-box {
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, #ffffff 0%, #e0f2fe 100%);
+      border-radius: 16px;
+      border: 2px solid #93c5fd;
+      padding: 14px;
+    }
+    .right { display: flex; flex-direction: column; gap: 10px; }
+    .hdr {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      padding: 6px 16px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #4db8ff 0%, #1198f5 100%);
+      border: 2.5px solid var(--taste-ink);
+      box-shadow: 0 3px 0 var(--taste-ink);
+      color: #fff;
+      font: 700 16px/20px var(--taste-display);
+      text-shadow: -1.5px -1.5px 0 #172033, 1.5px -1.5px 0 #172033, -1.5px 1.5px 0 #172033, 1.5px 1.5px 0 #172033;
+    }
+    .qcard {
+      display: grid;
+      grid-template-columns: 7px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 11px 14px 11px 10px;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 2px solid var(--taste-ink);
+      box-shadow: 0 3px 0 var(--taste-ink);
+    }
+    .qcard.is-done { background: #ecfdf5; border-color: #059669; box-shadow: 0 3px 0 #059669; }
+    .qbar { align-self: stretch; border-radius: 999px; background: var(--taste-crimson-bar); }
+    .qcard.is-done .qbar { background: var(--taste-jade-deep); }
+    .qtitle { font: 700 15px/20px var(--taste-display); color: var(--taste-ink); }
+    .prog {
+      margin-top: 6px;
+      height: 16px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      border: 1.5px solid var(--taste-ink);
+      overflow: hidden;
+      position: relative;
+    }
+    .prog-fill {
+      height: 100%;
+      background: repeating-linear-gradient(-45deg, #34d399, #34d399 10px, #10b981 10px, #10b981 20px);
+    }
+    .prog-fill.active {
+      background: repeating-linear-gradient(-45deg, #38bdf8, #38bdf8 10px, #11a2fc 10px, #11a2fc 20px);
+    }
+    .prog-txt {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      font: 800 11px/1 "Plus Jakarta Sans", sans-serif;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(23,32,51,.8);
+    }
+    .star-pts {
+      display: flex; flex-direction: column; align-items: center;
+      min-width: 52px;
+      font: 800 14px/1 "Plus Jakarta Sans", sans-serif;
+      color: #b45309;
+    }
+  </style>
+  <div class="board">
+    <div class="wreath-box">
+      <svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="RBK Merit Wreath progress">
+        <circle cx="90" cy="90" r="62" fill="none" stroke="#dbeafe" stroke-width="14"/>
+        <circle cx="90" cy="90" r="62" fill="none" stroke="#fcbd1e" stroke-width="14" stroke-dasharray="260 390" stroke-linecap="round" transform="rotate(-90 90 90)"/>
+        <g stroke="#172033" stroke-width="2">
+          <rect x="76" y="14" width="28" height="28" rx="7" fill="#10b981"/><rect x="128" y="38" width="28" height="28" rx="7" fill="#10b981"/>
+          <rect x="138" y="92" width="28" height="28" rx="7" fill="#11a2fc"/><rect x="102" y="136" width="28" height="28" rx="7" fill="#fcbd1e"/>
+          <rect x="44" y="136" width="28" height="28" rx="7" fill="#e2e8f0"/><rect x="14" y="92" width="28" height="28" rx="7" fill="#e2e8f0"/>
+          <rect x="24" y="38" width="28" height="28" rx="7" fill="#e2e8f0"/>
+        </g>
+        <text x="90" y="84" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="24" fill="#172033">940</text>
+        <text x="90" y="104" text-anchor="middle" font-family="Kanit, sans-serif" font-weight="700" font-size="12" fill="#2b3bba">ดวงบุญสะสม</text>
+      </svg>
+    </div>
+    <div class="right">
+      <div class="hdr">⭐ ภารกิจประจำวันที่ 3</div>
+      <div class="qcard is-done">
+        <div class="qbar"></div>
+        <div>
+          <div class="qtitle">ยิ้มทักทายสาธุชนด้วยไมตรีจิต</div>
+          <div class="prog"><div class="prog-fill" style="width:100%"></div><div class="prog-txt">5 / 5 ท่าน</div></div>
+        </div>
+        <div class="star-pts"><span>⭐</span><span>+50</span></div>
+      </div>
+      <div class="qcard">
+        <div class="qbar"></div>
+        <div>
+          <div class="qtitle">เล่าประวัติวัดสองพี่น้องให้เพื่อนฟัง</div>
+          <div class="prog"><div class="prog-fill active" style="width:65%"></div><div class="prog-txt">3 / 5 นาที</div></div>
+        </div>
+        <div class="star-pts"><span>⭐</span><span>+110</span></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="rank-crests" data-name="Crests · 6-tier fantasy shields (Bronze to Conqueror)" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 26px; box-sizing: border-box; font-family: var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .tier {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 14px 8px;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 2px solid var(--taste-line);
+      box-shadow: 0 4px 10px rgba(17,162,252,.08);
+    }
+    .tier.is-top { border-color: #f59e0b; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%); box-shadow: 0 6px 16px rgba(245,158,11,.2); }
+    .tname { margin-top: 8px; font: 700 13px/16px var(--taste-display); color: var(--taste-ink); }
+    .tpts { font: 700 11px/14px "Plus Jakarta Sans", sans-serif; color: var(--taste-ink-soft); margin-top: 2px; }
+  </style>
+  <div class="grid">
+    <div class="tier">
+      <svg width="56" height="62" viewBox="0 0 60 66" aria-hidden="true"><path d="M30 4L52 14v18c0 15-9 25-22 30C17 57 8 47 8 32V14L30 4z" fill="#cd7f32" stroke="#172033" stroke-width="2.5"/><path d="M30 12l14 6v13c0 10-6 17-14 21-8-4-14-11-14-21V18l14-6z" fill="#e6a05c"/><circle cx="30" cy="31" r="7" fill="#fff"/></svg>
+      <div class="tname">Bronze</div><div class="tpts">0+</div>
+    </div>
+    <div class="tier">
+      <svg width="56" height="62" viewBox="0 0 60 66" aria-hidden="true"><path d="M30 4L52 14v18c0 15-9 25-22 30C17 57 8 47 8 32V14L30 4z" fill="#94a3b8" stroke="#172033" stroke-width="2.5"/><path d="M30 12l14 6v13c0 10-6 17-14 21-8-4-14-11-14-21V18l14-6z" fill="#e2e8f0"/><circle cx="30" cy="31" r="8" fill="#6ec0f8" stroke="#fff" stroke-width="2"/></svg>
+      <div class="tname">Silver</div><div class="tpts">400+</div>
+    </div>
+    <div class="tier">
+      <svg width="56" height="62" viewBox="0 0 60 66" aria-hidden="true"><path d="M30 4L52 14v18c0 15-9 25-22 30C17 57 8 47 8 32V14L30 4z" fill="#f59e0b" stroke="#172033" stroke-width="2.5"/><path d="M30 12l14 6v13c0 10-6 17-14 21-8-4-14-11-14-21V18l14-6z" fill="#fde047"/><path d="M30 21l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#fff"/></svg>
+      <div class="tname">Gold</div><div class="tpts">1,000+</div>
+    </div>
+    <div class="tier">
+      <svg width="56" height="62" viewBox="0 0 60 66" aria-hidden="true"><path d="M30 4L52 14v18c0 15-9 25-22 30C17 57 8 47 8 32V14L30 4z" fill="#0d9488" stroke="#172033" stroke-width="2.5"/><path d="M30 12l14 6v13c0 10-6 17-14 21-8-4-14-11-14-21V18l14-6z" fill="#5eead4"/><polygon points="30,20 39,31 30,42 21,31" fill="#ffffff"/></svg>
+      <div class="tname">Platinum</div><div class="tpts">2,000+</div>
+    </div>
+    <div class="tier">
+      <svg width="56" height="62" viewBox="0 0 60 66" aria-hidden="true"><path d="M30 4L52 14v18c0 15-9 25-22 30C17 57 8 47 8 32V14L30 4z" fill="#1d4ed8" stroke="#172033" stroke-width="2.5"/><path d="M30 12l14 6v13c0 10-6 17-14 21-8-4-14-11-14-21V18l14-6z" fill="#60a5fa"/><polygon points="30,19 41,31 30,44 19,31" fill="#e0f2fe" stroke="#1e3a8a" stroke-width="2"/></svg>
+      <div class="tname">Diamond</div><div class="tpts">3,500+</div>
+    </div>
+    <div class="tier is-top">
+      <svg width="56" height="62" viewBox="0 0 60 66" aria-hidden="true"><path d="M6 20l10-6 14-10 14 10 10 6-4 14c0 14-8 23-20 28C18 57 10 48 10 34L6 20z" fill="#e42422" stroke="#172033" stroke-width="2.5"/><path d="M30 11l14 7v14c0 10-6 17-14 21-8-4-14-11-14-21V18l14-7z" fill="#11a2fc"/><circle cx="30" cy="30" r="8" fill="#fcbd1e" stroke="#fff" stroke-width="2"/></svg>
+      <div class="tname">Conqueror</div><div class="tpts">5,000+</div>
+    </div>
+  </div>
+</template>
+
+<template id="buttons" data-name="Button · 3D tactile crimson, sky & emerald states" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 28px; box-sizing: border-box; font-family: var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 16px 18px; align-items: center; }
+    .hdr { font-size: 12px; font-weight: 600; color: var(--taste-ink-soft); }
+    button {
+      position: relative;
+      font: 700 15px/1 var(--taste-sans);
+      border: 2.5px solid var(--taste-ink);
+      border-radius: 14px;
+      padding: 13px 18px;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 130ms var(--taste-ease), box-shadow 130ms ease, filter 130ms ease;
+    }
+    .primary { background: linear-gradient(180deg, #ff4b47 0%, #c50e44 100%); box-shadow: 0 4px 0 var(--taste-ink); }
+    .sky { background: linear-gradient(180deg, #5cc4ff 0%, #118ce0 100%); box-shadow: 0 4px 0 var(--taste-ink); }
+    .jade { background: linear-gradient(180deg, #34d399 0%, #059669 100%); box-shadow: 0 4px 0 var(--taste-ink); }
+    button:hover, button.is-hover { filter: brightness(1.06); transform: translateY(-1px); }
+    button:active, button.is-press { transform: translateY(3px); box-shadow: 0 1px 0 var(--taste-ink); }
+    button:focus-visible, button.is-focus { outline: 3px solid var(--taste-navy); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="hdr">rest</span><span class="hdr">hover</span><span class="hdr">press</span><span class="hdr">focus</span>
+    <button class="primary" type="button">เช็กอินจุดบุญ</button><button class="primary is-hover" type="button">เช็กอินจุดบุญ</button><button class="primary is-press" type="button">เช็กอินจุดบุญ</button><button class="primary is-focus" type="button">เช็กอินจุดบุญ</button>
+    <button class="sky" type="button">แผนที่ 26 วัน</button><button class="sky is-hover" type="button">แผนที่ 26 วัน</button><button class="sky is-press" type="button">แผนที่ 26 วัน</button><button class="sky is-focus" type="button">แผนที่ 26 วัน</button>
+    <button class="jade" type="button">รับดวงบุญ +60</button><button class="jade is-hover" type="button">รับดวงบุญ +60</button><button class="jade is-press" type="button">รับดวงบุญ +60</button><button class="jade is-focus" type="button">รับดวงบุญ +60</button>
+  </div>
+</template>
+
+<template id="motion-pop" data-name="Motion · 300ms staggered badge pop" data-w="520" data-h="250">
+  <style>
+    :host { display: block; position: relative; height: 100%; background: var(--taste-ground); font-family: var(--taste-sans); }
+    .stage { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 54px 28px 22px; }
+    .badge {
+      width: 68px; height: 68px; border-radius: 20px;
+      background: linear-gradient(180deg, #5cc4ff 0%, #1198f5 100%);
+      border: 3px solid var(--taste-ink);
+      box-shadow: 0 5px 0 var(--taste-ink), 0 10px 18px rgba(17,162,252,.24);
+      display: grid; place-items: center;
+      color: #fff; font: 800 32px/1 "Plus Jakarta Sans", sans-serif;
+      text-shadow: 0 2px 0 #0a5ea8;
+      opacity: 0; transform: scale(.65) translateY(14px);
+      transition: opacity 420ms ease, transform 420ms var(--taste-ease);
+    }
+    .on .badge { opacity: 1; transform: scale(1) translateY(0); }
+    .on .badge:nth-child(2) { transition-delay: 300ms; }
+    .on .badge:nth-child(3) { transition-delay: 600ms; }
+    .note { text-align: center; font-size: 13px; color: var(--taste-ink-soft); }
+    .pause { position: absolute; right: 16px; bottom: 14px; font: 600 12px var(--taste-sans); padding: 6px 10px; border-radius: 8px; background: var(--taste-surface); border: 1.5px solid var(--taste-ink); color: var(--taste-ink); cursor: pointer; }
+    .pause:focus-visible { outline: 2px solid var(--taste-navy); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .badge { transition: none; opacity: 1; transform: none; } }
+  </style>
+  <div class="stage">
+    <div class="badge">R</div>
+    <div class="badge">B</div>
+    <div class="badge">K</div>
+  </div>
+  <div class="note">500ms crossfade · 300ms stagger bounce</div>
+  <button class="pause" type="button">Pause</button>
+</template>
+
+<template id="application" data-name="Application · RBK 26-Day Quest & HUD Screen" data-w="440">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 22px; box-sizing: border-box; font-family: var(--taste-sans); }
+    .phone {
+      background: #f0f7ff;
+      border-radius: 24px;
+      border: 3px solid var(--taste-ink);
+      box-shadow: 0 8px 0 var(--taste-ink), 0 18px 36px rgba(17,162,252,.2);
+      overflow: hidden;
+    }
+    .hud {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #4db8ff 0%, #1198f5 100%);
+      border-bottom: 2.5px solid var(--taste-ink);
+      color: #fff;
+    }
+    .hud-left { display: flex; align-items: center; gap: 9px; }
+    .crest-mini {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: #fff; border: 2px solid var(--taste-ink);
+      display: grid; place-items: center;
+    }
+    .hud-name { font: 700 15px/18px var(--taste-display); text-shadow: 0 1.5px 0 #0a5ea8; }
+    .hud-tier { font: 600 11.5px/14px var(--taste-sans); opacity: .95; }
+    .hud-pts {
+      padding: 5px 11px; border-radius: 999px;
+      background: linear-gradient(180deg, #ffe26a 0%, #f59e0b 100%);
+      border: 2px solid var(--taste-ink);
+      box-shadow: 0 2px 0 var(--taste-ink);
+      font: 800 13.5px/16px "Plus Jakarta Sans", sans-serif;
+      color: #fff;
+      text-shadow: -1px -1px 0 #172033, 1px -1px 0 #172033, -1px 1px 0 #172033, 1px 1px 0 #172033;
+    }
+    .body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .day-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 2px solid var(--taste-ink);
+      box-shadow: 0 4px 0 rgba(23,32,51,.12);
+    }
+    .day-tag {
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      background: #fee2e2; color: var(--taste-crimson-bar);
+      font: 700 11px/16px var(--taste-sans); margin-bottom: 4px;
+    }
+    .day-title { font: 700 17px/22px var(--taste-display); color: var(--taste-ink); }
+    .day-sub { font-size: 12px; color: var(--taste-ink-soft); }
+    .quest {
+      display: grid; grid-template-columns: 7px 1fr auto; gap: 11px; align-items: center;
+      padding: 12px; background: #ffffff;
+      border-radius: 16px; border: 2px solid var(--taste-ink);
+      box-shadow: 0 4px 0 var(--taste-ink);
+    }
+    .q-bar { align-self: stretch; border-radius: 999px; background: var(--taste-crimson-bar); }
+    .q-name { font: 700 15px/20px var(--taste-display); color: var(--taste-ink); }
+    .q-meter {
+      margin-top: 6px; height: 14px; border-radius: 999px;
+      background: #e2e8f0; border: 1.5px solid var(--taste-ink); overflow: hidden;
+    }
+    .q-fill {
+      width: 75%; height: 100%;
+      background: repeating-linear-gradient(-45deg, #34d399, #34d399 8px, #10b981 8px, #10b981 16px);
+    }
+    .q-reward {
+      padding: 7px 10px; border-radius: 12px;
+      background: #fffbeb; border: 2px solid #f59e0b;
+      font: 800 13px/14px "Plus Jakarta Sans", var(--taste-display); color: #b45309;
+    }
+    .cta-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .cta-main {
+      padding: 13px 16px; border-radius: 14px;
+      border: 2.5px solid var(--taste-ink);
+      background: linear-gradient(180deg, #ff4b47 0%, #c50e44 100%);
+      box-shadow: 0 4px 0 var(--taste-ink);
+      color: #fff; font: 700 15px/1 var(--taste-sans); cursor: pointer;
+    }
+    .cta-sec {
+      padding: 13px 14px; border-radius: 14px;
+      border: 2.5px solid var(--taste-ink);
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      box-shadow: 0 4px 0 var(--taste-ink);
+      color: #fff; font: 700 14px/1 var(--taste-sans); cursor: pointer;
+    }
+    .cta-main:active, .cta-sec:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--taste-ink); }
+    .cta-main:focus-visible, .cta-sec:focus-visible { outline: 3px solid var(--taste-navy); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .cta-main, .cta-sec { transition: none; } }
+  </style>
+  <div class="phone">
+    <div class="hud">
+      <div class="hud-left">
+        <div class="crest-mini" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#e42422" stroke-width="4"/><circle cx="16" cy="16" r="7" fill="#11a2fc"/><circle cx="16" cy="16" r="3.5" fill="#fcbd1e"/></svg>
+        </div>
+        <div>
+          <div class="hud-name">น้องอาร์ · RBK</div>
+          <div class="hud-tier">Conqueror · วันที่ 3/26</div>
+        </div>
+      </div>
+      <div class="hud-pts">⭐ 1,240</div>
+    </div>
+    <div class="body">
+      <div class="day-banner">
+        <div>
+          <div class="day-tag">จุดที่ 3 · วัดสองพี่น้อง</div>
+          <div class="day-title">การอุปสมบทของหลวงปู่สด</div>
+          <div class="day-sub">เช็กอินแล้ว · เหลือ 1 ภารกิจเพื่อปลดล็อกการ์ด</div>
+        </div>
+      </div>
+      <div class="quest">
+        <div class="q-bar"></div>
+        <div>
+          <div class="q-name">ภารกิจประจำวัน (3 / 4)</div>
+          <div class="q-meter"><div class="q-fill"></div></div>
+        </div>
+        <div class="q-reward">+60 ⭐</div>
+      </div>
+      <div class="cta-row">
+        <button class="cta-main" type="button">ทำภารกิจต่อ</button>
+        <button class="cta-sec" type="button">การ์ดวันนี้</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  taste.setup('motion-pop', (root) => {
+    const stage = root.querySelector('.stage')
+    const btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stage.classList.add('on')
+      btn.hidden = true
+      return
+    }
+    let on = false
+    let paused = false
+    const tick = () => {
+      if (paused) return
+      on = !on
+      stage.classList.toggle('on', on)
+    }
+    tick()
+    const id = setInterval(tick, 2200)
+    btn.addEventListener('click', () => {
+      paused = !paused
+      btn.textContent = paused ? 'Play' : 'Pause'
+    })
+    return () => clearInterval(id)
+  })
+</script>
+</body>
+</html>

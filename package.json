@@ -1,0 +1,33 @@
+{
+  "name": "dhammayatra-merit-quest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "เกมสะสมแต้มและภารกิจอาสาธรรมยาตรา (Duolingo-style Pilgrimage & Mission Tracker) บน SQLite / Cloudflare D1",
+  "scripts": {
+    "dev": "node server/dev.mjs",
+    "dev:web": "vite",
+    "dev:api": "node server/index.mjs",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/index.mjs",
+    "test": "node --test tests/api.test.mjs tests/minigames.test.mjs",
+    "db:init": "node db/init.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.14.1",
+    "hono": "^4.7.7",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.3"
+  }
+}

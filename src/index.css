@@ -1,0 +1,1265 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Kanit", "Noto Sans Thai", system-ui, sans-serif;
+  --font-sans: "Noto Sans Thai", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-num: "Plus Jakarta Sans", "Noto Sans Thai", system-ui, sans-serif;
+}
+
+/*
+ * Color tokens as Tailwind classes (text-ink, bg-surface, border-line, bg-rbk-gold, ring-rbk-sky/40 ...).
+ * `inline` keeps them pointing at the :root variables, so a future theme (e.g. dark) only overrides :root.
+ * New UI must use these classes, not hex values like text-[#172033]. See DESIGN.md.
+ */
+@theme inline {
+  --color-ink: var(--rbk-ink);
+  --color-ink-soft: var(--rbk-ink-soft);
+  --color-ground: var(--rbk-ground);
+  --color-ground-sky: var(--rbk-ground-sky);
+  --color-surface: var(--rbk-surface);
+  --color-line: var(--rbk-line);
+  --color-rbk-sky: var(--rbk-sky);
+  --color-rbk-sky-deep: var(--rbk-sky-deep);
+  --color-rbk-sky-soft: var(--rbk-sky-soft);
+  --color-rbk-navy: var(--rbk-navy);
+  --color-rbk-gold: var(--rbk-gold);
+  --color-rbk-gold-soft: var(--rbk-gold-soft);
+  --color-rbk-jade: var(--rbk-jade);
+  --color-rbk-jade-deep: var(--rbk-jade-deep);
+  --color-rbk-jade-soft: var(--rbk-jade-soft);
+  --color-rbk-jade-ink: var(--rbk-jade-ink);
+  --color-rbk-crimson: var(--rbk-crimson);
+  --color-rbk-crimson-bar: var(--rbk-crimson-bar);
+}
+
+:root {
+  /* ออกแบบเป็นโทนสว่างเท่านั้น (ยังไม่มีโหมดมืด) — ดู DESIGN.md */
+  color-scheme: light only;
+
+  /* RBK 4U v2 Daylight Game Palette — ค่าจริงของ token อยู่ที่นี่ที่เดียว (ตรงกับ DESIGN.md) */
+  --rbk-ground: #f8f9fc;
+  --rbk-ground-sky: #f0f7ff;
+  --rbk-surface: #ffffff;
+  --rbk-ink: #172033;
+  --rbk-ink-soft: #525d73;
+  --rbk-line: #cbd5e1;
+  --rbk-sky: #11a2fc;
+  --rbk-sky-deep: #0284c7;
+  --rbk-sky-soft: #e0f2fe;
+  --rbk-navy: #2b3bba;
+  --rbk-crimson: #e42422;
+  --rbk-crimson-bar: #c50e44;
+  --rbk-gold: #fcbd1e;
+  --rbk-gold-soft: #fffbeb;
+  --rbk-jade: #10b981;
+  --rbk-jade-deep: #059669;
+  --rbk-jade-soft: #ecfdf5;
+  --rbk-jade-ink: #047857;
+
+  /* Backward-compatible aliases */
+  --bg-ivory: #f8f9fc;
+  --surface-card: #ffffff;
+  --border-warm: #cbd5e1;
+  --marigold-600: #fcbd1e;
+  --marigold-700: #b45309;
+  --jade-600: #059669;
+  --ink-primary: #172033;
+  --ink-secondary: #525d73;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: linear-gradient(180deg, var(--rbk-ground-sky) 0%, var(--rbk-ground) 240px);
+  color: var(--rbk-ink);
+  min-height: 100vh;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile RBK 4U Game Primitives (60/30/10 Visual Hierarchy) */
+.rbk-card-hero {
+  background: var(--rbk-surface);
+  border: 2px solid var(--rbk-ink);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--rbk-ink);
+}
+
+.rbk-card-soft {
+  background: var(--rbk-surface);
+  border: 1.5px solid var(--rbk-line);
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(17, 162, 252, 0.08);
+}
+
+.rbk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 14px;
+  font-weight: 800;
+  border: 2px solid var(--rbk-ink);
+  box-shadow: 0 4px 0 var(--rbk-ink);
+  transition: transform 100ms ease, box-shadow 100ms ease, filter 120ms ease;
+  cursor: pointer;
+}
+
+/* ปุ่มขนาดเล็กในแถวเครื่องมือ (ดูเล็ก ~32px) ใช้คู่กับ .hit-44 ให้พื้นที่กดจริงยังครบ 44px */
+.rbk-btn-sm {
+  min-height: 32px;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--rbk-ink);
+}
+
+/* ขยายพื้นที่กดที่มองไม่เห็นให้อย่างน้อย 44×44px โดยไม่เปลี่ยนขนาดที่เห็น (กฎปุ่มผู้สูงอายุ) */
+.hit-44 {
+  position: relative;
+}
+
+.hit-44::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+.rbk-btn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+
+.rbk-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.985);
+  box-shadow: 0 2px 0 var(--rbk-ink);
+}
+
+.rbk-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.rbk-btn-crimson {
+  background: linear-gradient(180deg, #ff4b49 0%, var(--rbk-crimson) 45%, var(--rbk-crimson-bar) 100%);
+  color: #ffffff;
+}
+
+.rbk-btn-sky {
+  /* ตัวอักษร Ink บนฟ้าสว่าง: ทุกจุดของสีไล่ ≥ 5.9:1 (เดิมตัวขาวได้แค่ 2.8–4.1:1) */
+  background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 50%, var(--rbk-sky) 100%);
+  color: var(--rbk-ink);
+}
+
+.rbk-btn-jade {
+  /* ตัวอักษร Ink บนเขียวสว่าง: ทุกจุดของสีไล่ ≥ 6.4:1 (เดิมตัวขาวได้แค่ 2.5–3.8:1) */
+  background: linear-gradient(180deg, #6ee7b7 0%, #34d399 50%, var(--rbk-jade) 100%);
+  color: var(--rbk-ink);
+}
+
+.rbk-btn-gold {
+  background: linear-gradient(180deg, #fde047 0%, var(--rbk-gold) 55%, #f59e0b 100%);
+  color: var(--rbk-ink);
+}
+
+.rbk-btn-white {
+  background: #ffffff;
+  color: var(--rbk-ink);
+}
+
+.rbk-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 999px;
+  font-weight: 800;
+  border: 2px solid var(--rbk-ink);
+  box-shadow: 0 2px 0 var(--rbk-ink);
+}
+
+.rbk-progress-striped {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #10b981,
+    #10b981 10px,
+    #059669 10px,
+    #059669 20px
+  );
+  background-size: 28.284px 28.284px;
+  animation: progressStripesFlow 1.4s linear infinite;
+}
+
+.large-text-mode {
+  font-size: 118%;
+}
+
+.large-text-mode button,
+.large-text-mode input,
+.large-text-mode textarea,
+.large-text-mode select {
+  min-height: 48px;
+}
+
+@keyframes popOvershoot {
+  0% {
+    transform: scale(0.84);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes softPulseRing {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(228, 36, 34, 0.32);
+  }
+  60% {
+    box-shadow: 0 0 0 12px rgba(228, 36, 34, 0);
+  }
+}
+
+@keyframes calmFadeLift {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes toastSlideBounce {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gentleArrowBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes warmGoldHalo {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.25;
+  }
+}
+
+@keyframes foilSweep {
+  0% {
+    transform: translateX(-135%) skewX(-22deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  65% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(235%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes sparkleFloat {
+  0%,
+  100% {
+    transform: translateY(0) scale(0.75);
+    opacity: 0.2;
+  }
+  45% {
+    transform: translateY(-10px) scale(1.15);
+    opacity: 0.95;
+  }
+  80% {
+    transform: translateY(-16px) scale(0.85);
+    opacity: 0.35;
+  }
+}
+
+@keyframes cloudDrift {
+  0% {
+    transform: translateX(-22%);
+  }
+  50% {
+    transform: translateX(22%);
+  }
+  100% {
+    transform: translateX(-22%);
+  }
+}
+
+@keyframes petalDrift {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  82% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(26px, 210px, 0) rotate(140deg);
+    opacity: 0;
+  }
+}
+
+.animate-pop {
+  animation: popOvershoot 320ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-tab-enter {
+  animation: calmFadeLift 220ms ease-out;
+}
+
+.animate-toast-enter {
+  animation: toastSlideBounce 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-gentle-bounce {
+  animation: gentleArrowBounce 1.2s ease-in-out infinite;
+}
+
+.animate-calm-pulse {
+  animation: warmGoldHalo 2.6s ease-in-out infinite;
+}
+
+@keyframes bannerSweep {
+  0% {
+    opacity: 0;
+    transform: translateY(-50%) scaleX(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1.01);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scaleX(1.03);
+  }
+}
+
+@keyframes monkWalk {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg) scaleY(0.985);
+  }
+  25% {
+    transform: translateY(-4.5px) rotate(0deg) scaleY(1.015);
+  }
+  50% {
+    transform: translateY(0) rotate(1.5deg) scaleY(0.985);
+  }
+  75% {
+    transform: translateY(-3.5px) rotate(0deg) scaleY(1.01);
+  }
+}
+
+@keyframes monkShadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.34;
+  }
+  25%,
+  75% {
+    transform: scaleX(0.82);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scaleX(1);
+    opacity: 0.34;
+  }
+}
+
+@keyframes monkSpriteWalk {
+  from {
+    transform: translateX(0%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-monk-walk {
+  transform-origin: center bottom;
+  animation: monkWalk 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-monk-sprite {
+  animation: monkSpriteWalk 1.35s steps(4, end) infinite;
+  will-change: transform;
+}
+
+.animate-monk-shadow {
+  animation: monkShadow 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-monk-walk,
+  .animate-monk-sprite,
+  .animate-monk-shadow {
+    animation: none;
+  }
+}
+
+.animate-banner-sweep {
+  animation: bannerSweep 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-active-node {
+  animation: softPulseRing 2.2s ease-out infinite;
+}
+
+.animate-foil-sweep {
+  animation: foilSweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-foil-ambient {
+  animation: foilSweep 4.8s ease-in-out infinite;
+}
+
+.animate-sparkle-float {
+  animation: sparkleFloat 3.4s ease-in-out infinite;
+}
+
+.animate-cloud-drift {
+  animation: cloudDrift 22s ease-in-out infinite;
+}
+
+.animate-petal-drift {
+  animation: petalDrift 9.5s linear infinite;
+}
+
+@keyframes progressStripesFlow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 28.284px 0;
+  }
+}
+
+@keyframes barShimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+@keyframes checkinPulse {
+  0%,
+  100% {
+    box-shadow: 0 2px 0 #172033, 0 0 0 0 rgba(252, 189, 30, 0.55);
+    transform: translateY(0);
+  }
+  50% {
+    box-shadow: 0 2px 0 #172033, 0 0 0 6px rgba(252, 189, 30, 0);
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes checkinGloss {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  45%,
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes flameFlicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.12) rotate(-5deg);
+  }
+  70% {
+    transform: scale(1.06) rotate(5deg);
+  }
+}
+
+@keyframes barStripesFlow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 22.627px 0;
+  }
+}
+
+.rbk-bar-animated-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.26),
+    rgba(255, 255, 255, 0.26) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  background-size: 22.627px 22.627px;
+  animation: barStripesFlow 1.5s linear infinite;
+}
+
+.animate-bar-shimmer {
+  animation: barShimmer 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-checkin-active {
+  animation: checkinPulse 2.1s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
+.animate-checkin-gloss {
+  animation: checkinGloss 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-flame-flicker {
+  transform-origin: center bottom;
+  animation: flameFlicker 2.2s ease-in-out infinite;
+}
+
+@keyframes podiumEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes podiumSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  42%,
+  100% {
+    transform: translateX(300%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes rank1Glow {
+  0%,
+  100% {
+    box-shadow: 0 4px 14px rgba(252, 189, 30, 0.22), 0 0 0 0 rgba(252, 189, 30, 0.36);
+  }
+  50% {
+    box-shadow: 0 6px 18px rgba(252, 189, 30, 0.34), 0 0 0 5px rgba(252, 189, 30, 0);
+  }
+}
+
+@keyframes crownFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(4deg);
+  }
+}
+
+.animate-podium-enter {
+  animation: podiumEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-podium-sweep {
+  animation: podiumSweep 3.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-rank1-glow {
+  animation: rank1Glow 2.4s ease-in-out infinite;
+}
+
+.animate-crown-float {
+  animation: crownFloat 2.6s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+/* แถบพลังบุญของแผนก: วิ่งจากซ้ายจนถึงสัดส่วนจริงครั้งเดียวตอนเปิดหน้า */
+/* น้องหมีชุดแรงค์: โยกตัวเบา ๆ เหมือนก้าวเดินอยู่กับที่ */
+@keyframes bearBob {
+  0%, 100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-4%) rotate(1.5deg);
+  }
+}
+
+/* ป็อปอัปเลื่อนแรงค์: กระโดดขึ้นจากล่าง ยืดตัวกลางอากาศ แล้วยุบตัวตอนลงพื้น */
+@keyframes bearHop {
+  0% {
+    opacity: 0;
+    transform: translateY(28%) scale(0.7, 0.7);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-10%) scale(0.94, 1.08);
+  }
+  62% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+  80% {
+    transform: translateY(-3%) scale(0.98, 1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.animate-bear-bob {
+  transform-origin: 50% 100%;
+  animation: bearBob 1.8s ease-in-out infinite;
+}
+
+.animate-bear-hop {
+  transform-origin: 50% 100%;
+  animation: bearHop 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-bar-grow {
+  transform-origin: left center;
+  animation: barGrow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pathDashFlow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.animate-path-flow {
+  animation: pathDashFlow 2.2s linear infinite;
+}
+
+.animate-path-flow-done {
+  animation: pathDashFlow 1.7s linear infinite;
+}
+
+.animate-path-flow-slow {
+  animation: pathDashFlow 4.2s linear infinite;
+}
+
+.rbk-hero-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.085),
+    rgba(255, 255, 255, 0.085) 12px,
+    transparent 12px,
+    transparent 24px
+  );
+  background-size: 33.941px 33.941px;
+  animation: heroStripesFlow 2.6s linear infinite;
+}
+
+@keyframes heroStripesFlow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 33.941px 0;
+  }
+}
+
+@keyframes bannerKenBurns {
+  0%,
+  100% {
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.6%, -1%, 0);
+  }
+}
+
+@keyframes bannerSunray {
+  0% {
+    transform: translateX(-130%) skewX(-24deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.55;
+  }
+  55%,
+  100% {
+    transform: translateX(340%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.animate-banner-kenburns {
+  animation: bannerKenBurns 14s ease-in-out infinite;
+  transform-origin: 72% 48%;
+  will-change: transform;
+}
+
+.animate-banner-sunray {
+  animation: bannerSunray 6.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Option 2: True Multi-Layer 2.5D Parallax (pointer CSS vars + ambient depth drift) */
+@keyframes parallaxDriftFar {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1.07);
+  }
+  50% {
+    transform: translate3d(-6px, -2px, 0) scale(1.09);
+  }
+}
+
+@keyframes parallaxDriftMid {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(7px, -2px, 0);
+  }
+}
+
+@keyframes parallaxDriftFront {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(-10px, -1px, 0);
+  }
+}
+
+@keyframes bannerPetalGlide {
+  0% {
+    transform: translate3d(18px, -14px, 0) rotate(0deg) scale(0.85);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(-34px, 92px, 0) rotate(130deg) scale(1);
+    opacity: 0;
+  }
+}
+
+.banner-parallax-stage {
+  --px: 0;
+  --py: 0;
+}
+
+.banner-layer-bg {
+  transform: translate3d(calc(var(--px) * -5px), calc(var(--py) * -3px), 0);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.banner-layer-bg-drift {
+  animation: parallaxDriftFar 15s ease-in-out infinite;
+  transform-origin: 74% 52%;
+  will-change: transform;
+}
+
+.banner-layer-clouds {
+  transform: translate3d(calc(var(--px) * -9px), calc(var(--py) * -4px), 0);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.banner-layer-rays {
+  transform: translate3d(calc(var(--px) * 4px), calc(var(--py) * 2px), 0);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.banner-layer-mid {
+  transform: translate3d(calc(var(--px) * 8px), calc(var(--py) * 3px), 0);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.banner-layer-mid-drift {
+  animation: parallaxDriftMid 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+.banner-layer-front {
+  transform: translate3d(calc(var(--px) * 14px), calc(var(--py) * 5px), 0);
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.banner-layer-front-drift {
+  animation: parallaxDriftFront 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-banner-petal {
+  animation: bannerPetalGlide 8.5s linear infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bear-bob,
+  .animate-bear-hop,
+  .animate-pop,
+  .animate-tab-enter,
+  .animate-toast-enter,
+  .animate-gentle-bounce,
+  .animate-calm-pulse,
+  .animate-active-node,
+  .animate-foil-sweep,
+  .animate-foil-ambient,
+  .animate-sparkle-float,
+  .animate-cloud-drift,
+  .animate-petal-drift,
+  .rbk-progress-striped,
+  .rbk-bar-animated-stripes,
+  .rbk-hero-stripes,
+  .animate-bar-shimmer,
+  .animate-checkin-active,
+  .animate-checkin-gloss,
+  .animate-flame-flicker,
+  .animate-podium-enter,
+  .animate-podium-sweep,
+  .animate-rank1-glow,
+  .animate-crown-float,
+  .animate-bar-grow,
+  .animate-path-flow,
+  .animate-path-flow-done,
+  .animate-path-flow-slow,
+  .animate-banner-kenburns,
+  .animate-banner-sunray,
+  .banner-layer-bg-drift,
+  .banner-layer-mid-drift,
+  .banner-layer-front-drift,
+  .animate-banner-petal {
+    animation: none;
+  }
+  .banner-layer-bg,
+  .banner-layer-clouds,
+  .banner-layer-rays,
+  .banner-layer-mid,
+  .banner-layer-front {
+    transform: none !important;
+  }
+}
+
+/* === Onboarding v3: title screen, guide monk dialog, passport stamp === */
+.onb-title-text {
+  text-shadow:
+    0 2px 0 #172033,
+    2px 0 0 #172033,
+    -2px 0 0 #172033,
+    0 -2px 0 #172033,
+    2px 2px 0 #172033,
+    -2px 2px 0 #172033,
+    0 5px 0 #172033,
+    0 8px 18px rgba(23, 32, 51, 0.35);
+}
+
+@keyframes onbGuideIn {
+  0% { opacity: 0; transform: translateY(22px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes onbBubbleIn {
+  0% { opacity: 0; transform: scale(0.86); }
+  70% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes onbIdleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes onbPassportIn {
+  0% { opacity: 0; transform: translateY(18px) scale(0.92) rotate(-2deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+@keyframes onbStampTool {
+  0% { opacity: 0; transform: translateY(-120%) rotate(-10deg); }
+  35% { opacity: 1; transform: translateY(-40%) rotate(-6deg); }
+  55% { opacity: 1; transform: translateY(0) rotate(0); }
+  68% { opacity: 1; transform: translateY(6%) scale(0.96); }
+  100% { opacity: 0; transform: translateY(-130%) rotate(8deg); }
+}
+@keyframes onbStampMark {
+  0% { opacity: 0; transform: scale(1.7) rotate(-14deg); }
+  100% { opacity: 0.92; transform: scale(1) rotate(-14deg); }
+}
+
+.onb-guide-in { animation: onbGuideIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.onb-bubble-in { transform-origin: 0% 100%; animation: onbBubbleIn 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 160ms both; }
+.onb-idle-bob { animation: onbIdleBob 2.6s ease-in-out 600ms infinite; }
+.onb-passport-in { animation: onbPassportIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.onb-stamp-tool { animation: onbStampTool 1250ms cubic-bezier(0.45, 0, 0.2, 1) 500ms both; }
+.onb-stamp-mark { opacity: 0; animation: onbStampMark 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 1180ms forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .onb-guide-in,
+  .onb-bubble-in,
+  .onb-idle-bob,
+  .onb-passport-in {
+    animation: none;
+  }
+  .onb-stamp-tool {
+    display: none;
+  }
+  .onb-stamp-mark {
+    animation: none;
+    opacity: 0.92;
+    transform: rotate(-14deg);
+  }
+}
+
+/* หมุด "คุณอยู่ตรงนี้" บนแท็บเส้นทาง: ลอยขึ้นลงเบา ๆ */
+@keyframes pin-bob {
+  /* ใช้ transform แยกจาก translate ของ Tailwind (-translate-x-1/2) จึงไม่ซ้อนกัน */
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.animate-pin-bob {
+  animation: pin-bob 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pin-bob { animation: none; }
+}
+
+/* ดาวบุญบินเข้าตัวนับ: ป้าย "+N ดวงบุญ" กลางจอ และตัวนับบนแถบหัวเด้งตอนดาวถึง */
+@keyframes merit-gain-label {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  30% { transform: translate(-50%, -50%) scale(1); }
+  75% { opacity: 1; transform: translate(-50%, -80%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(0.95); }
+}
+.animate-merit-gain-label {
+  animation: merit-gain-label 1.3s ease-out both;
+}
+@keyframes counter-bump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.animate-counter-bump {
+  display: inline-flex;
+  animation: counter-bump 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-merit-gain-label, .animate-counter-bump { animation: none; }
+}
+
+/* แท็บความปลื้ม: ไอคอนรีแอคชันเด้ง และ "+1" ลอยขึ้นจากปุ่ม */
+@keyframes react-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+.animate-react-pop {
+  animation: react-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes react-plus {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
+  20% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(1); }
+}
+.animate-react-plus {
+  animation: react-plus 0.85s ease-out forwards;
+}
+/* ช่องภารกิจส่งใจที่เพิ่งเติม */
+@keyframes quest-fill {
+  0% { transform: scale(0.4); opacity: 0.2; }
+  60% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.animate-quest-fill {
+  animation: quest-fill 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-react-pop, .animate-quest-fill { animation: none; }
+  .animate-react-plus { animation: none; opacity: 0; }
+}
+
+/* แท็บการ์ดบุญ: ตราใหม่กระแทกลงสมุด (ใช้ --stamp-tilt จากตัวตรา) และหมึกกระจายตอนกระทบ */
+@keyframes stamp-slam {
+  0% { opacity: 0; transform: rotate(calc(var(--stamp-tilt, 0deg) - 18deg)) scale(2.6); }
+  45% { opacity: 1; transform: rotate(var(--stamp-tilt, 0deg)) scale(0.88); }
+  62% { transform: rotate(var(--stamp-tilt, 0deg)) scale(1.08); }
+  100% { opacity: 1; transform: rotate(var(--stamp-tilt, 0deg)) scale(1); }
+}
+.animate-stamp-slam {
+  animation: stamp-slam 0.62s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes ink-burst {
+  0%, 38% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
+  48% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.9); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+}
+.animate-ink-burst {
+  animation: ink-burst 1.1s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-stamp-slam, .animate-ink-burst { animation: none; }
+  .animate-ink-burst { opacity: 0; }
+}
+
+/* ===== Minigame juice (marigold collect) ===== */
+@keyframes mgBurst {
+  0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
+  70% { opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(1.15) rotate(25deg); opacity: 0; }
+}
+@keyframes mgPopRise {
+  0% { transform: translate(-50%, -60%) scale(0.6); opacity: 0; }
+  20% { transform: translate(-50%, -110%) scale(1.15); opacity: 1; }
+  100% { transform: translate(-50%, -190%) scale(1); opacity: 0; }
+}
+@keyframes mgFly {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--fly-dx)), calc(-50% + var(--fly-dy))) scale(0.35); opacity: 0.6; }
+}
+@keyframes mgBump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+@keyframes mgBadgeIn {
+  0% { transform: scale(0.4) rotate(-8deg); opacity: 0; }
+  60% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes mgFeverGlow {
+  0%, 100% { box-shadow: inset 0 0 0 2px rgba(253, 224, 71, 0.55), inset 0 0 28px rgba(253, 224, 71, 0.35); }
+  50% { box-shadow: inset 0 0 0 3px rgba(253, 224, 71, 0.9), inset 0 0 44px rgba(253, 224, 71, 0.6); }
+}
+.mg-burst { animation: mgBurst 0.45s ease-out forwards; }
+.mg-pop { animation: mgPopRise 0.7s ease-out forwards; }
+.mg-fly { animation: mgFly 0.55s cubic-bezier(0.5, 0, 0.75, 0.4) forwards; }
+.mg-bump { animation: mgBump 0.28s ease-out; }
+.mg-badge { animation: mgBadgeIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.mg-fever { animation: mgFeverGlow 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mg-burst, .mg-pop, .mg-fly, .mg-bump, .mg-badge, .mg-fever { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+  .mg-fly { display: none; }
+}
+
+/* มินิเกมจุดประทีป: ลานตอนค่ำ ยิ่งจุดโคมได้มากยิ่งสว่าง (ความทึบของ .lamp-court-glow = จำนวนที่จุดแล้ว) */
+.lamp-court {
+  --lamp-sky: #16264d;
+  --lamp-dusk: #3b3f78;
+  --lamp-floor: #57495f;
+  --lamp-floor-near: #6f5a63;
+  --lamp-warm: #ffb347;
+  --lamp-warm-floor: #ffd58a;
+  background: linear-gradient(to bottom, var(--lamp-sky) 0%, var(--lamp-dusk) 24%, var(--lamp-floor) 24.5%, var(--lamp-floor-near) 100%);
+}
+.lamp-court-glow {
+  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--lamp-warm) 55%, transparent) 24%, var(--lamp-warm-floor) 25%, var(--lamp-warm) 100%);
+}
+/* วงทองรอบโป๊ะ + ลูกศรชี้: บอกว่าดวงไหนแตะได้ (ไม่พึ่งสีอย่างเดียว) */
+.lamp-call-ring {
+  left: 50%;
+  top: 24%;
+  width: 130%;
+  aspect-ratio: 1;
+  border: 4px solid var(--rbk-gold);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--rbk-gold) 35%, transparent);
+  box-shadow: 0 0 0 2px var(--rbk-ink), 0 0 16px 4px color-mix(in srgb, var(--rbk-gold) 65%, transparent);
+  transform: translate(-50%, -50%);
+  animation: lampCall 0.9s ease-in-out infinite;
+}
+/* โคมที่ยังไม่ถึงรอบหรี่ลง ให้ 3 สถานะต่างกันชัด: หรี่ / วงทอง / สว่าง */
+.lamp-idle { filter: brightness(0.72); }
+/* แสงอุ่นหลังโป๊ะที่จุดแล้ว ให้แยกจากดวงที่ดับได้ชัดแม้โคมเล็ก */
+.lamp-lit-glow {
+  left: 50%;
+  top: 24%;
+  width: 135%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff3c4 0%, #ffe9a8 38%, color-mix(in srgb, #ffe9a8 35%, transparent) 54%, transparent 70%);
+  transform: translate(-50%, -50%);
+}
+.lamp-call-mark {
+  left: 50%;
+  top: -22px;
+  width: 24px;
+  height: 24px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 0 var(--rbk-ink));
+  animation: lampMark 0.9s ease-in-out infinite;
+}
+@keyframes lampCall {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.1); }
+}
+@keyframes lampMark {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, 5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamp-call-ring, .lamp-call-mark { animation: none; }
+}
+
+/* มินิเกม: ตัวเลขนับถอยหลัง 3-2-1 เด้งเข้ามาทีละตัว */
+@keyframes mgCount {
+  0% { opacity: 0; transform: scale(2.2); }
+  35% { opacity: 1; transform: scale(0.92); }
+  55% { transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.mg-count { animation: mgCount 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .mg-count { animation: none; }
+}
+
+/* มินิเกม หน้าจบเกม: แถวสถิติ/โบนัสลอยขึ้นตามกันทีละแถว */
+@keyframes mgRise {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.mg-rise { animation: mgRise 0.4s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .mg-rise { animation: none; }
+}
+
+/* หินของวันนี้ลอยขึ้นลง: ตัวหินขึ้น 5px เงาสวนลงและหดให้ดูลอยอยู่กลางอากาศ */
+@keyframes islandFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes islandShadow {
+  0%, 100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+  50% { transform: translateX(-50%) translateY(5px) scale(0.8); opacity: 0.6; }
+}
+.animate-island-float { animation: islandFloat 3s ease-in-out infinite; }
+.animate-island-shadow { animation: islandShadow 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-island-float, .animate-island-shadow { animation: none; }
+}
+
+/* หน้าเปิดแอป: ทางโรยกลีบดาวเรืองเลื่อนผ่านใต้น้องหมี (ลายวน 2 ชุด เลื่อนครึ่งความกว้างแล้ววนใหม่) */
+.loading-path-petals {
+  background-image: radial-gradient(circle at 12px 50%, var(--rbk-gold) 0 4px, transparent 5px),
+    radial-gradient(circle at 34px 50%, #fb923c 0 3px, transparent 4px);
+  background-size: 44px 100%;
+  animation: loadingPathScroll 1.35s linear infinite;
+}
+
+@keyframes loadingPathScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-44px);
+  }
+}
+
+/* ดาวบุญหมุนตอนโหลดแท็บ */
+.animate-star-spin {
+  animation: starSpin 1.6s ease-in-out infinite;
+}
+
+@keyframes starSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-path-petals,
+  .animate-star-spin {
+    animation: none;
+  }
+}

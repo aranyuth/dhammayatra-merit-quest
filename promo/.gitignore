@@ -1,0 +1,7 @@
+node_modules/
+out/
+capture/tmp/
+audio/raw*/
+public/game/
+public/clips/
+public/audio/

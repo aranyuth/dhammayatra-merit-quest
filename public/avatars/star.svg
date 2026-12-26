@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </radialGradient>
+    <linearGradient id="goldBody" x1="25%" y1="15%" x2="75%" y2="85%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="45%" stop-color="#FCBD1E"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="goldInner" x1="30%" y1="20%" x2="70%" y2="80%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#FDE047" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#B45309" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="skySpark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#11A2FC"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bgGlow)"/>
+  <ellipse cx="128" cy="214" rx="58" ry="10" fill="#172033" opacity="0.08"/>
+  <!-- Sparkles -->
+  <path d="M50 76 L56 90 L70 96 L56 102 L50 116 L44 102 L30 96 L44 90 Z" fill="url(#skySpark)" stroke="#172033" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M206 146 L211 157 L222 162 L211 167 L206 178 L201 167 L190 162 L201 157 Z" fill="url(#skySpark)" stroke="#172033" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="198" cy="70" r="8" fill="#11A2FC" stroke="#172033" stroke-width="4"/>
+  <!-- 3D Rounded Gold Star -->
+  <path d="M128 36 C134 36 140 42 146 56 L160 88 L194 92 C209 94 214 103 203 114 L177 139 L184 174 C187 189 178 196 164 188 L128 169 L92 188 C78 196 69 189 72 174 L79 139 L53 114 C42 103 47 94 62 92 L96 88 L110 56 C116 42 122 36 128 36 Z" fill="url(#goldBody)" stroke="#172033" stroke-width="9" stroke-linejoin="round"/>
+  <!-- Specular 3D Highlight -->
+  <path d="M128 52 L143 87 L180 91 L153 118 L159 156 L128 139 L97 156 L103 118 L76 91 L113 87 Z" fill="url(#goldInner)"/>
+  <ellipse cx="114" cy="86" rx="14" ry="7" transform="rotate(-24 114 86)" fill="#FFFFFF" opacity="0.65"/>
+</svg>
