@@ -109,7 +109,7 @@ export function RewardModal({ reward, onPrimary, onClose }: RewardModalProps) {
             {/* Category Tag + Title + Points Pill */}
             <div className="min-w-0 flex-1 pr-6 space-y-1.5">
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold tracking-wide ${TAG_STYLES[reward.tagTone]}`}
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[0.75rem] font-extrabold tracking-wide ${TAG_STYLES[reward.tagTone]}`}
               >
                 {reward.tagLabel}
               </span>

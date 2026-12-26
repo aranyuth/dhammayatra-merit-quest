@@ -198,7 +198,9 @@ body {
   animation: progressStripesFlow 1.4s linear infinite;
 }
 
-.large-text-mode {
+/* ตัวอักษรทั้งแอปใช้ rem จึงต้องขยายที่ html (ก+) */
+html.large-text-mode,
+html:has(.large-text-mode) {
   font-size: 118%;
 }
 
@@ -1262,4 +1264,34 @@ body {
   .animate-star-spin {
     animation: none;
   }
+}
+
+/* ทางเข้าลับของผู้จัดงาน (HoldDoor) */
+.hold-door {
+  position: relative;
+  display: inline-block;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold-door img { pointer-events: none; }
+.hold-door-ring {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.hold-door-ring circle {
+  fill: none;
+  stroke: var(--rbk-gold);
+  stroke-width: 3.5;
+  stroke-dasharray: 1 1;
+  animation: hold-door-fill 4s linear 1s both;
+}
+@keyframes hold-door-fill {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }

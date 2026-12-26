@@ -965,9 +965,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
       ctx.fillText(displayName, cx, 732, panelW - 90);
       ctx.fillStyle = '#0F766E';
       ctx.font = '700 26px "Kanit", "Noto Sans Thai", sans-serif';
-      const subLabel = state.volunteer.memberCode
-        ? `${state.volunteer.teamName} · #${state.volunteer.memberCode}`
-        : `${state.volunteer.teamName} · RBK VOLUNTEER`;
+      const subLabel = `${state.volunteer.teamName} · RBK VOLUNTEER`;
       ctx.fillText(subLabel, cx, 776, panelW - 90);
 
       // === ตัวเลขเด่น: ดวงบุญสะสม (ref Subway Surfers profile card "HIGH SCORE") ===
@@ -1370,14 +1368,14 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
           return (
             <section className="rounded-2xl bg-rbk-jade-soft border border-emerald-200 px-3 py-2.5 text-left" aria-labelledby="coop-goal-title">
               <div className="flex items-center justify-between gap-2">
-                <h3 id="coop-goal-title" className="font-display text-[13px] font-extrabold text-rbk-jade-ink">
+                <h3 id="coop-goal-title" className="font-display text-[0.8125rem] font-extrabold text-rbk-jade-ink">
                   เป้าหมายรวมของทีม
                 </h3>
-                <span className="shrink-0 rounded-full bg-white border border-emerald-300 px-2 py-px text-[11px] font-num font-extrabold text-rbk-jade-ink">
+                <span className="shrink-0 rounded-full bg-white border border-emerald-300 px-2 py-px text-[0.75rem] font-num font-extrabold text-rbk-jade-ink">
                   {coopPct}%
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] font-bold text-ink-soft leading-snug">พลังดวงบุญสั่งสมรวมทีมน้อมบูชาธรรมพระผู้ปราบมาร</p>
+              <p className="mt-0.5 text-[0.75rem] font-bold text-ink-soft leading-snug">พลังดวงบุญสั่งสมรวมทีมน้อมบูชาธรรมพระผู้ปราบมาร</p>
               <div
                 className="relative mt-1.5 h-[18px] rounded-full bg-white border-2 border-emerald-500 overflow-hidden"
                 role="progressbar"
@@ -1392,7 +1390,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                 >
                   <div aria-hidden="true" className="absolute inset-0 rbk-bar-animated-stripes" />
                 </div>
-                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-num font-extrabold text-ink [text-shadow:0_1px_0_#fff]">
+                <span className="absolute inset-0 flex items-center justify-center text-[0.75rem] font-num font-extrabold text-ink [text-shadow:0_1px_0_#fff]">
                   {state.coop.totalMerit.toLocaleString()} / {state.coop.targetMerit.toLocaleString()} ดวงบุญ
                 </span>
               </div>
@@ -1432,7 +1430,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold text-ink-soft leading-none">ระดับปัจจุบัน</p>
+                  <p className="text-[0.75rem] font-bold text-ink-soft leading-none">ระดับปัจจุบัน</p>
                   <p className="font-display text-base font-extrabold text-ink leading-tight">{currentTier.label}</p>
                   <div className="mt-1.5 flex items-center gap-1.5">
                     <div
@@ -1449,7 +1447,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                       >
                         <div aria-hidden="true" className="absolute inset-0 rbk-bar-animated-stripes" />
                       </div>
-                      <span className="absolute inset-0 flex items-center justify-center text-[10px] font-num font-extrabold text-ink [text-shadow:0_1px_0_#fff]">
+                      <span className="absolute inset-0 flex items-center justify-center text-[0.75rem] font-num font-extrabold text-ink [text-shadow:0_1px_0_#fff]">
                         {nextTier
                           ? `${state.rank.points.toLocaleString()} / ${nextTier.min.toLocaleString()}`
                           : 'สูงสุด'}
@@ -1467,7 +1465,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                       />
                     )}
                   </div>
-                  <p className="mt-1 text-[11px] font-bold text-ink-soft leading-snug">
+                  <p className="mt-1 text-[0.75rem] font-bold text-ink-soft leading-snug">
                     {nextTier
                       ? `อีก ${pointsToNext.toLocaleString()} ดวงบุญ ถึงระดับ ${nextTier.label}`
                       : 'พิชิตระดับสูงสุด Conqueror แล้ว'}
@@ -1510,8 +1508,8 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                         on ? 'bg-rbk-navy text-white shadow-[0_2px_0_rgba(23,32,51,0.35)]' : 'text-ink hover:bg-rbk-sky-soft'
                       }`}
                     >
-                      <span className="font-display text-[14px] font-extrabold whitespace-nowrap">{t.label}</span>
-                      <span className={`text-[11px] font-num font-bold ${on ? 'text-rbk-gold' : 'text-ink-soft'}`}>{t.count}</span>
+                      <span className="font-display text-[0.875rem] font-extrabold whitespace-nowrap">{t.label}</span>
+                      <span className={`text-[0.75rem] font-num font-bold ${on ? 'text-rbk-gold' : 'text-ink-soft'}`}>{t.count}</span>
                     </button>
                   );
                 })}
@@ -1527,10 +1525,10 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                   <p className="text-xs font-semibold text-ink-soft">ได้จากดวงบุญสะสม ขึ้นระดับใหม่ได้ตราใหม่</p>
                   {/* แถบหัวสะสม (ref Brawl Stars profile: "12 / 109 Collected") */}
                   <div className="flex items-center justify-between gap-2 rounded-xl bg-rbk-navy px-3 py-2 shadow-[0_3px_0_rgba(23,32,51,0.28)]">
-                    <h3 id="rank-collection-title" className="font-display text-[13px] font-extrabold text-white">
+                    <h3 id="rank-collection-title" className="font-display text-[0.8125rem] font-extrabold text-white">
                       คอลเลกชันตราเกียรติยศ
                     </h3>
-                    <span className="shrink-0 rounded-full bg-rbk-gold border border-ink/20 px-2.5 py-0.5 text-[11px] font-num font-extrabold text-ink">
+                    <span className="shrink-0 rounded-full bg-rbk-gold border border-ink/20 px-2.5 py-0.5 text-[0.75rem] font-num font-extrabold text-ink">
                       สะสม {unlockedRanksCount}/6
                     </span>
                   </div>
@@ -1593,7 +1591,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                                 />
                                 {!isUnlocked && (
                                   <span className="absolute inset-x-0 bottom-[18%] flex justify-center">
-                                    <span className="inline-flex items-center gap-0.5 rounded-full bg-white border border-line px-1.5 py-px shadow-sm text-[10px] font-num font-bold text-ink-soft whitespace-nowrap">
+                                    <span className="inline-flex items-center gap-0.5 rounded-full bg-white border border-line px-1.5 py-px shadow-sm text-[0.75rem] font-num font-bold text-ink-soft whitespace-nowrap">
                                       <Lock className="w-3 h-3" aria-hidden="true" />
                                       {tier.minPts}
                                     </span>
@@ -1606,7 +1604,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                                 )}
                               </span>
                               {isActive && (
-                                <span className="absolute left-1/2 -translate-x-1/2 top-0 rounded-full bg-rbk-crimson px-1.5 py-px text-[10px] font-bold leading-tight text-white shadow-sm whitespace-nowrap">
+                                <span className="absolute left-1/2 -translate-x-1/2 top-0 rounded-full bg-rbk-crimson px-1.5 py-px text-[0.75rem] font-bold leading-tight text-white shadow-sm whitespace-nowrap">
                                   ปัจจุบัน
                                 </span>
                               )}
@@ -1616,7 +1614,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                                   className={`rounded-full bg-[#FFF8EA]/90 px-1.5 font-extrabold leading-none ${
                                     isActive ? 'text-rbk-crimson' : isUnlocked ? 'text-ink' : 'text-ink-soft'
                                   }`}
-                                  style={{ fontSize: 'clamp(9px, 3.4cqw, 12px)' }}
+                                  style={{ fontSize: 'clamp(0.75rem, 3.4cqw, 0.875rem)' }}
                                 >
                                   {tier.label}
                                 </span>
@@ -1629,7 +1627,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                   </div>
 
                   {/* รายละเอียดตราที่แตะ (ไม่มีนับถอยหลัง ไม่มีข้อความกดดัน) */}
-                  <p className="min-h-[1.25rem] text-center text-[11px] font-bold text-ink-soft" aria-live="polite">
+                  <p className="min-h-[1.25rem] text-center text-[0.75rem] font-bold text-ink-soft" aria-live="polite">
                     {pickedTier
                       ? (() => {
                           const t = RANK_TIERS.find((x) => x.key === pickedTier)!;
@@ -1667,8 +1665,8 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                   <p className="text-xs font-semibold text-ink-soft">ได้ชุดใหม่ทุกครั้งที่ขึ้นระดับ</p>
                   {/* ตู้ชุดน้องหมี V-PEACE (บรีฟ Gemini ข้อ 15.1): เพิ่มจากตู้ตรา ไม่ได้แทน ชุดที่ยังไม่ถึงเป็นเงาดำพร้อมแต้มที่ต้องสะสม */}
                   <div className="flex items-center justify-between gap-2 rounded-xl bg-rbk-navy px-3 py-2 shadow-[0_3px_0_rgba(23,32,51,0.28)]">
-                    <h3 className="font-display text-[13px] font-extrabold text-white">ตู้ชุดน้องหมี V-PEACE</h3>
-                    <span className="shrink-0 rounded-full bg-rbk-gold border border-ink/20 px-2.5 py-0.5 text-[11px] font-num font-extrabold text-ink">
+                    <h3 className="font-display text-[0.8125rem] font-extrabold text-white">ตู้ชุดน้องหมี V-PEACE</h3>
+                    <span className="shrink-0 rounded-full bg-rbk-gold border border-ink/20 px-2.5 py-0.5 text-[0.75rem] font-num font-extrabold text-ink">
                       ชุด {unlockedRanksCount}/6
                     </span>
                   </div>
@@ -1705,20 +1703,20 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                             />
                             {!isUnlocked && (
                               <span className="absolute inset-0 flex items-center justify-center">
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-white border border-line px-1.5 py-px shadow-sm text-[10px] font-num font-bold text-ink-soft whitespace-nowrap">
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-white border border-line px-1.5 py-px shadow-sm text-[0.75rem] font-num font-bold text-ink-soft whitespace-nowrap">
                                   <Lock className="w-3 h-3" aria-hidden="true" />
                                   {tier.minPts}
                                 </span>
                               </span>
                             )}
                             {isActive && (
-                              <span className="absolute left-1/2 -translate-x-1/2 top-0 rounded-full bg-rbk-crimson px-1.5 py-px text-[10px] font-bold leading-tight text-white shadow-sm whitespace-nowrap">
+                              <span className="absolute left-1/2 -translate-x-1/2 top-0 rounded-full bg-rbk-crimson px-1.5 py-px text-[0.75rem] font-bold leading-tight text-white shadow-sm whitespace-nowrap">
                                 ใส่อยู่
                               </span>
                             )}
                           </div>
                           <span
-                            className={`block text-[11px] font-extrabold leading-tight ${
+                            className={`block text-[0.75rem] font-extrabold leading-tight ${
                               isActive ? 'text-rbk-crimson' : isUnlocked ? 'text-ink' : 'text-ink-soft'
                             }`}
                           >
@@ -1737,7 +1735,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
         {/* บันทึกการเดินทาง: ชื่อและภาพชุดเดียวกับการ์ดแชร์ หลอดหนาแบบหลอดระดับตรา */}
         <section className="pt-3 border-t border-line/70 text-left space-y-2.5" aria-labelledby="travel-log-title">
           <div className="rounded-xl bg-rbk-navy px-3 py-2 shadow-[0_3px_0_rgba(23,32,51,0.28)]">
-            <h3 id="travel-log-title" className="font-display text-[13px] font-extrabold text-white">
+            <h3 id="travel-log-title" className="font-display text-[0.8125rem] font-extrabold text-white">
               บันทึกการเดินทางสะสม
             </h3>
           </div>
@@ -1791,7 +1789,7 @@ export function MeritCardView({ state, onUpdateAvatar, onGoToMap }: MeritCardVie
                     loading="lazy"
                     className="mx-auto h-10 w-10 object-contain drop-shadow-[0_3px_3px_rgba(120,72,20,0.25)]"
                   />
-                  <p className={`mt-1 truncate text-[10px] min-[360px]:text-[11px] font-extrabold leading-tight ${ink}`} aria-hidden="true">
+                  <p className={`mt-1 truncate text-[0.75rem] min-[360px]:text-[0.75rem] font-extrabold leading-tight ${ink}`} aria-hidden="true">
                     {label}
                   </p>
                   <div className="mt-0.5 font-num leading-none text-ink" aria-hidden="true">

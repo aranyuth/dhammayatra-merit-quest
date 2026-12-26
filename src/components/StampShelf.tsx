@@ -62,11 +62,11 @@ export function StampShelf({ state, embedded = false }: { state: GameStateRespon
       {/* แถบหัวกรมท่าแบบเดียวกับคอลเลกชันตราเกียรติยศและบันทึกการเดินทาง */}
       <div>
         <div className="flex items-center justify-between gap-2 rounded-xl bg-rbk-navy px-3 py-2 shadow-[0_3px_0_rgba(23,32,51,0.28)]">
-          <h3 id="stamp-shelf-title" className="font-display text-[13px] font-extrabold text-white">
+          <h3 id="stamp-shelf-title" className="font-display text-[0.8125rem] font-extrabold text-white">
             ชั้นวางตราสะสม
           </h3>
           <span
-            className={`shrink-0 rounded-full border border-ink/20 px-2.5 py-0.5 text-[11px] font-num font-extrabold ${
+            className={`shrink-0 rounded-full border border-ink/20 px-2.5 py-0.5 text-[0.75rem] font-num font-extrabold ${
               allCollected ? 'bg-rbk-jade text-white' : 'bg-rbk-gold text-ink'
             }`}
           >
@@ -99,13 +99,13 @@ export function StampShelf({ state, embedded = false }: { state: GameStateRespon
                       className={`w-full h-full object-contain transition-[filter,opacity] duration-300 ${has ? '' : 'brightness-0 opacity-30'}`}
                     />
                     {has && (
-                      <span className="absolute -right-1 -bottom-0.5 min-w-6 h-5 px-1 rounded-full bg-rbk-gold border-2 border-ink text-[11px] font-num font-extrabold leading-4 text-ink">
+                      <span className="absolute -right-1 -bottom-0.5 min-w-6 h-5 px-1 rounded-full bg-rbk-gold border-2 border-ink text-[0.75rem] font-num font-extrabold leading-4 text-ink">
                         ×{got}
                       </span>
                     )}
                   </div>
                   <span className={`mt-4 text-xs font-extrabold leading-tight ${has ? 'text-ink' : 'text-ink-soft'}`}>{t.name}</span>
-                  <span className="text-[11px] font-medium text-ink-soft leading-tight">จาก {total} วัน</span>
+                  <span className="text-[0.75rem] font-medium text-ink-soft leading-tight">จาก {total} วัน</span>
                 </li>
               );
             })}
@@ -137,13 +137,13 @@ export function StampShelf({ state, embedded = false }: { state: GameStateRespon
                     >
                       {/* เงาของตราจริง: เห็นว่าวันนั้นจะได้ตราแบบไหน */}
                       <img src={t.src} alt="" loading="lazy" decoding="async" className="w-11 h-11 object-contain brightness-0 opacity-30" />
-                      <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-surface border border-line px-1.5 text-[10px] font-num font-extrabold leading-4 text-ink-soft whitespace-nowrap">
+                      <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-surface border border-line px-1.5 text-[0.75rem] font-num font-extrabold leading-4 text-ink-soft whitespace-nowrap">
                         วันที่ {stop.dayNumber}
                       </span>
                     </div>
                   )}
                   <span className={`mt-4 text-xs font-extrabold leading-tight ${has ? 'text-ink' : 'text-ink-soft'}`}>{t.name}</span>
-                  <span className="text-[11px] font-medium text-ink-soft leading-tight">{when}</span>
+                  <span className="text-[0.75rem] font-medium text-ink-soft leading-tight">{when}</span>
                 </li>
               );
             })}

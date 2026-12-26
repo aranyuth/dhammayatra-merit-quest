@@ -195,7 +195,7 @@ export function QrScannerPanel({ onDetected, onClose }: QrScannerPanelProps) {
           <ScanLine className="w-4 h-4" />
           <span>สแกน QR Code</span>
           {engineLabel === 'jsqr' && (
-            <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-white/90">
+            <span className="rounded bg-white/15 px-1.5 py-0.5 text-[0.75rem] font-bold text-white/90">
               iOS/Safari
             </span>
           )}
@@ -236,7 +236,7 @@ export function QrScannerPanel({ onDetected, onClose }: QrScannerPanelProps) {
       )}
 
       {(status === 'starting' || status === 'scanning') && (
-        <p className="text-[11px] text-center text-white/80">{message}</p>
+        <p className="text-[0.75rem] text-center text-white/80">{message}</p>
       )}
     </div>
   );

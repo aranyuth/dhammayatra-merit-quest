@@ -21,11 +21,30 @@ export function createLocalSqliteAdapter(dbPath) {
     exec(sql) {
       sqlite.exec(sql);
     },
+    /** เหมือน D1: ทำทุกคำสั่งในธุรกรรมเดียว พลาดข้อไหนก็ย้อนทั้งหมด (ไม่มี await คั่น คำขออื่นจึงแทรกไม่ได้) */
+    async batch(statements) {
+      sqlite.exec('BEGIN IMMEDIATE');
+      try {
+        const out = statements.map((s) => s.runSync());
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (err) {
+        sqlite.exec('ROLLBACK');
+        throw err;
+      }
+    },
     prepare(sql) {
       const stmt = sqlite.prepare(sql);
+      const runSync = (...params) => {
+        if (stmt.columns().length > 0) return { success: true, results: stmt.all(...params), meta: { changes: 0 } };
+        const info = stmt.run(...params);
+        return { success: true, results: [], meta: { changes: Number(info.changes), last_row_id: Number(info.lastInsertRowid) } };
+      };
       return {
+        runSync,
         bind(...params) {
           return {
+            runSync: () => runSync(...params),
             async all() {
               return { results: stmt.all(...params) };
             },
@@ -75,12 +94,37 @@ function ensureColumn(db, tableName, colName, alterSql) {
   }
 }
 
+/** คอลัมน์ของ migration-admin2.sql และ migration-admin3.sql */
+const ADMIN_COLUMNS = [
+  ['volunteers', 'member_code', "TEXT NOT NULL DEFAULT ''"],
+  ['volunteers', 'is_test', 'INTEGER NOT NULL DEFAULT 0'],
+  ['volunteers', 'disabled_at', 'TEXT'],
+  ['volunteers', 'former_name', 'TEXT'],
+  ['volunteers', 'former_team', 'TEXT'],
+  ['volunteers', 'merged_into', 'TEXT'],
+  ['daily_missions', 'hidden', 'INTEGER NOT NULL DEFAULT 0'],
+  ['missions', 'hidden', 'INTEGER NOT NULL DEFAULT 0'],
+  ['joy_posts', 'hidden_at', 'TEXT'],
+  ['joy_replies', 'hidden_at', 'TEXT'],
+  ['daily_checkins', 'bonus_points', 'INTEGER NOT NULL DEFAULT 0'],
+  ['daily_checkins', 'base_points', 'INTEGER'],
+  ['daily_checkins', 'added_by', 'TEXT'],
+  ['daily_checkins', 'added_by_id', 'INTEGER'],
+  ['admin_login_failures', 'next_at', 'INTEGER NOT NULL DEFAULT 0'],
+];
+
 export function initializeDatabase(db, rootDir) {
   const schemaPath = path.join(rootDir, 'db', 'schema.sql');
   const seedPath = path.join(rootDir, 'db', 'seed.sql');
   const seedV2Path = path.join(rootDir, 'db', 'seed-v2-31days.sql');
   const dirSeedPath = path.join(rootDir, 'db', 'seed-directory.sql');
   const teachingsPath = path.join(rootDir, 'db', 'seed-teachings.sql');
+
+  // ไฟล์ฐานข้อมูลเดิม: เพิ่มคอลัมน์ใหม่ก่อน ตารางใหม่มีครบจาก schema.sql อยู่แล้ว
+  const hasTable = db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+  for (const [table, column, type] of ADMIN_COLUMNS) {
+    if (hasTable.get(table)) ensureColumn(db, table, column, `ALTER TABLE ${table} ADD COLUMN ${column} ${type};`);
+  }
 
   db.exec(fs.readFileSync(schemaPath, 'utf-8'));
 
@@ -113,9 +157,14 @@ export function initializeDatabase(db, rootDir) {
   ensureColumn(db, 'daily_checkins', 'bonus_photo_url', "ALTER TABLE daily_checkins ADD COLUMN bonus_photo_url TEXT NOT NULL DEFAULT '';");
   ensureColumn(db, 'daily_checkins', 'bonus_points', "ALTER TABLE daily_checkins ADD COLUMN bonus_points INTEGER NOT NULL DEFAULT 0;");
 
-  db.exec(fs.readFileSync(seedPath, 'utf-8'));
-  if (fs.existsSync(seedV2Path)) {
-    db.exec(fs.readFileSync(seedV2Path, 'utf-8'));
+  // seed เขียนทับชื่อวัน รหัส และภารกิจ จึงรันครั้งเดียวตอนสร้างฐานข้อมูล ไม่งั้นที่แก้หรือลบจากหน้าผู้ดูแลกลับมา
+  // ข้อความตั้งต้นที่เปลี่ยนภายหลังมาทาง migration เหมือนบน D1
+  if (db.raw.prepare('PRAGMA user_version').get().user_version === 0) {
+    db.exec(fs.readFileSync(seedPath, 'utf-8'));
+    if (fs.existsSync(seedV2Path)) {
+      db.exec(fs.readFileSync(seedV2Path, 'utf-8'));
+      db.exec('PRAGMA user_version = 1');
+    }
   }
   db.exec(fs.readFileSync(teachingsPath, 'utf-8'));
   db.exec("UPDATE volunteers SET registration_source = 'demo_seed' WHERE id LIKE 'seed-%';");
@@ -207,63 +256,13 @@ export function initializeDatabase(db, rootDir) {
     );
   `);
 
+  // ส่วนที่รันซ้ำได้ของ migration-admin3.sql: ฐานข้อมูลเดิมในเครื่องได้ผลเดียวกับ D1
+  const admin3 = fs.readFileSync(path.join(rootDir, 'db', 'migration-admin3.sql'), 'utf-8');
+  db.exec(admin3.replace(/^ALTER TABLE .*$/gm, ''));
+
   try {
     db.raw.prepare("ALTER TABLE joy_posts ADD COLUMN image_url TEXT NOT NULL DEFAULT ''").run();
   } catch {
     // Column already exists
-  }
-
-  const joyCount = db.raw.prepare('SELECT COUNT(*) AS cnt FROM joy_posts').get();
-  if (Number(joyCount?.cnt ?? 0) === 0) {
-    const seedVols = db.raw
-      .prepare('SELECT id, display_name FROM volunteers ORDER BY created_at ASC LIMIT 3')
-      .all();
-    if (seedVols.length > 0) {
-      const insertPost = db.raw.prepare(
-        'INSERT INTO joy_posts (volunteer_id, activity_title, content, created_at) VALUES (?, ?, ?, ?)',
-      );
-      const insertReply = db.raw.prepare(
-        'INSERT INTO joy_replies (post_id, volunteer_id, content, created_at) VALUES (?, ?, ?, ?)',
-      );
-      const insertReaction = db.raw.prepare(
-        'INSERT OR IGNORE INTO joy_reactions (post_id, volunteer_id, reaction_key) VALUES (?, ?, ?)',
-      );
-
-      const v0 = seedVols[0];
-      const v1 = seedVols[1] ?? v0;
-      const v2 = seedVols[2] ?? v0;
-
-      const p1 = insertPost.run(
-        v0.id,
-        'จับโทรโข่งพูดเชิญชวน',
-        `ตอนแรกเขินมากเลยค่ะ แต่พอได้ลองจับโทรโข่งและส่งยิ้มให้สาธุชน มีคุณยายหันมายิ้มตามและยกมืออนุโมทนา ปลื้มสุดๆ ขอบคุณ @${v1.display_name} ที่คอยเป็นกำลังใจให้นะคะ 🙏`,
-        new Date(Date.now() - 12 * 60 * 1000).toISOString(),
-      );
-      const p2 = insertPost.run(
-        v1.id,
-        'บริการน้ำดื่มและกลีบดาวรวย',
-        'วันนี้แดดอุ่นแต่ทีมเราช่วยกันแจกน้ำดื่มเย็นๆ พร้อมกลีบดาวรวยได้อย่างเป็นระเบียบมาก สุดยอดทีมเวิร์กเลยครับ!',
-        new Date(Date.now() - 38 * 60 * 1000).toISOString(),
-      );
-      insertPost.run(
-        v2.id,
-        'นั่งสมาธิปรับใจ 5 นาที',
-        'นั่งสมาธิก่อนเริ่มจุดรับบุญ 5 นาที ใจนิ่งและยิ้มง่ายขึ้นเยอะเลยครับ ชวนเพื่อนๆ ในทีมลองทำกันนะครับ',
-        new Date(Date.now() - 75 * 60 * 1000).toISOString(),
-      );
-
-      insertReply.run(
-        p1.lastInsertRowid,
-        v2.id,
-        'เก่งมากเลยครับ อ่านแล้วยิ้มตามเลย! 🙏',
-        new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-      );
-
-      insertReaction.run(p1.lastInsertRowid, v1.id, 'sadhu');
-      insertReaction.run(p1.lastInsertRowid, v2.id, 'sadhu');
-      insertReaction.run(p1.lastInsertRowid, v1.id, 'joy');
-      insertReaction.run(p2.lastInsertRowid, v0.id, 'sadhu');
-      insertReaction.run(p2.lastInsertRowid, v2.id, 'heart');
-    }
   }
 }

@@ -1,36 +1,29 @@
 import { Hono } from 'hono';
 import {
+  PEOPLE,
+  currentAnnouncement,
+  dateArgs,
+  imageCols,
+  onDate,
+  ownImage,
+  pointsSql,
+  registerAdminRoutes,
+} from './admin.mjs';
+import { registerCourtRoutes } from './court.mjs';
+import { registerCourtShareRoutes } from './court-share.mjs';
+import { registerFeedbackRoutes } from './feedback.mjs';
+import { minigameScoreCap } from './minigame-caps.mjs';
+import { loadFeatures } from './settings.mjs';
+import {
   SELFIE_BONUS_POINTS,
   TOTAL_TRIP_DAYS,
   computeCoopTarget,
   computeRank,
-  escapeCsvCell,
   getBangkokDateString,
 } from './ranks.mjs';
 
 function makeVolunteerId() {
   return `v-${crypto.randomUUID().slice(0, 8)}`;
-}
-
-// รหัสผู้ดูแลรายคน: สุ่ม 128 บิต แสดงเป็นกลุ่มตัวอักษรอ่านง่าย (ตัด 0/O/1/I/L ที่สับสน) เช่น RBK-7KQ2-M9XA-...
-const ADMIN_TOKEN_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-
-function makeAdminToken() {
-  const bytes = crypto.getRandomValues(new Uint8Array(20));
-  const chars = Array.from(bytes, (b) => ADMIN_TOKEN_ALPHABET[b % ADMIN_TOKEN_ALPHABET.length]).join('');
-  return `RBK-${chars.match(/.{1,4}/g).join('-')}`;
-}
-
-async function sha256Hex(text) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function timingSafeEqualHex(a, b) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
 }
 
 // รูปที่ผู้ใช้อัปโหลดเก็บเป็น data URL ใน DB — ไม่ฝัง base64 ลง JSON แต่ส่งเป็นลิงก์ /api/img/... ที่แคชได้
@@ -40,9 +33,14 @@ function isDataImage(value) {
 function imageVersion(dataUrl) {
   return `${dataUrl.length.toString(36)}${dataUrl.slice(-10).replace(/[^A-Za-z0-9]/g, '')}`;
 }
+// รูปเก่าบางรูปใน V-PEACE ตั้งชื่อไฟล์ด้วยรหัสสมาชิก ลิงก์ที่ส่งให้หน้าเว็บจึงอ้างถึงคนแทนชื่อไฟล์
+const CODE_PHOTO_RE = /^(\/api\/avatar\?p=)?vpeace(%2F|\/)\d+\./i;
 function avatarSrc(volunteerId, customAvatarUrl, avatarUrl) {
   if (isDataImage(customAvatarUrl) && volunteerId) {
     return `/api/img/avatar/${encodeURIComponent(String(volunteerId))}?v=${imageVersion(customAvatarUrl)}`;
+  }
+  if (!customAvatarUrl && volunteerId && CODE_PHOTO_RE.test(String(avatarUrl))) {
+    return `/api/img/avatar/${encodeURIComponent(String(volunteerId))}?v=vpeace`;
   }
   return customAvatarUrl || avatarUrl || '';
 }
@@ -71,26 +69,18 @@ function isValidUploadedImage(value) {
   return SAFE_DATA_IMAGE_RE.test(value) || SAFE_HTTPS_URL_RE.test(value);
 }
 
-// ดวงบุญสะสมต่อคน (ใช้กับ FROM volunteers v): เช็กอิน + ภารกิจ + ภารกิจรายวัน + โบนัส (ติดกัน/มินิเกม/ความปลื้ม/ชวนเพื่อน)
-// กระดานแข่งขัน หน้าแอดมิน และไฟล์ส่งออกใช้ชุดเดียวกัน ให้ตรงกับการ์ดบุญ (computeVolunteerMerit)
-const VOLUNTEER_MERIT_SQL = `(
-  COALESCE((SELECT SUM(rs.merit_points + COALESCE(dc.bonus_points, 0))
-            FROM daily_checkins dc JOIN route_stops rs ON rs.id = dc.stop_id
-            WHERE dc.volunteer_id = v.id), 0)
-  + COALESCE((SELECT SUM(m.merit_points)
-              FROM mission_completions mc JOIN missions m ON m.id = mc.mission_id
-              WHERE mc.volunteer_id = v.id), 0)
-  + COALESCE((SELECT SUM(dm.merit_points)
-              FROM daily_mission_completions dmc JOIN daily_missions dm ON dm.id = dmc.daily_mission_id
-              WHERE dmc.volunteer_id = v.id), 0)
-  + COALESCE((SELECT SUM(jr.points) FROM joy_reward_events jr WHERE jr.volunteer_id = v.id), 0)
-)`;
+// บัญชีทดลอง บัญชีตัวอย่าง และบัญชีที่ปิดแล้ว ไม่อยู่ในกระดานและยอดรวมของทีม (แต้มของเขาเองยังอยู่ครบ)
+const LEFT_OUT = "(SELECT id FROM volunteers WHERE is_test = 1 OR disabled_at IS NOT NULL OR registration_source = 'demo_seed')";
+
+// แจ้งเตือนที่ยังเปิดดูได้ (ใช้กับ FROM joy_notifications n): โพสต์หรือคำตอบที่ถูกซ่อนหายไปด้วย คำตอบกับแจ้งเตือนบันทึกเวลาเดียวกัน
+const NOTE_VISIBLE_SQL = `EXISTS (SELECT 1 FROM joy_posts p WHERE p.id = n.post_id AND p.hidden_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM joy_replies r WHERE r.post_id = n.post_id AND r.created_at = n.created_at AND r.hidden_at IS NOT NULL)`;
 
 async function computeVolunteerMerit(db, volunteerId) {
   const [checkinRow, missionRow, dailyMissionRow, joyRewardRow] = await Promise.all([
     db
       .prepare(
-        `SELECT COALESCE(SUM(rs.merit_points + COALESCE(dc.bonus_points, 0)), 0) AS total
+        `SELECT COALESCE(SUM(COALESCE(dc.base_points, rs.merit_points) + COALESCE(dc.bonus_points, 0)), 0) AS total
          FROM daily_checkins dc
          JOIN route_stops rs ON rs.id = dc.stop_id
          WHERE dc.volunteer_id = ?`,
@@ -134,7 +124,7 @@ async function computeVolunteerTodayMerit(db, volunteerId, todayDate) {
   const [checkinRow, missionRow, dailyMissionRow, joyRewardRow] = await Promise.all([
     db
       .prepare(
-        `SELECT COALESCE(SUM(rs.merit_points + COALESCE(dc.bonus_points, 0)), 0) AS total
+        `SELECT COALESCE(SUM(COALESCE(dc.base_points, rs.merit_points) + COALESCE(dc.bonus_points, 0)), 0) AS total
          FROM daily_checkins dc
          JOIN route_stops rs ON rs.id = dc.stop_id
          WHERE dc.volunteer_id = ? AND date(dc.checked_in_at, '+7 hours') = ?`,
@@ -173,31 +163,27 @@ async function computeVolunteerTodayMerit(db, volunteerId, todayDate) {
   );
 }
 
+// ยอดทั้งทีมของตารางที่ลงวัน: นับเป็นกลุ่มจาก index แล้วค่อยคูณแต้ม และหักบัญชีที่ไม่นับออก (เรียกทุกครั้งที่เปิดแอป จึงต้องเบา)
+// fixed = แต้มที่จำไว้กับแถวนั้นแล้ว (ผู้ดูแลเปลี่ยนแต้มของวันทีหลัง) จึงไม่คูณแต้มปัจจุบัน
+const teamSumSql = (table, column, source, bonus = '0', fixed = 'NULL') => `
+  SELECT COALESCE(SUM((g.n - g.kept) * s.merit_points + g.bonus), 0) AS total, COALESCE(SUM(g.n), 0) AS cnt FROM (
+    SELECT ${column} AS id, COUNT(*) AS n, COUNT(${fixed}) AS kept, SUM(${bonus} + COALESCE(${fixed}, 0)) AS bonus FROM ${table} GROUP BY ${column}
+    UNION ALL
+    SELECT ${column}, -COUNT(*), -COUNT(${fixed}), -SUM(${bonus} + COALESCE(${fixed}, 0)) FROM ${table} WHERE volunteer_id IN ${LEFT_OUT} GROUP BY ${column}
+  ) g JOIN ${source} s ON s.id = g.id`;
+
 async function computeTeamCoopSummary(db) {
   const [checkins, missions, dailyMissions, joyRewards, volunteers] = await Promise.all([
+    db.prepare(teamSumSql('daily_checkins', 'stop_id', 'route_stops', 'COALESCE(bonus_points, 0)', 'base_points')).first(),
+    db.prepare(teamSumSql('mission_completions', 'mission_id', 'missions')).first(),
+    db.prepare(teamSumSql('daily_mission_completions', 'daily_mission_id', 'daily_missions')).first(),
     db
       .prepare(
-        `SELECT COALESCE(SUM(rs.merit_points + COALESCE(dc.bonus_points, 0)), 0) AS total, COUNT(*) AS cnt
-         FROM daily_checkins dc
-         JOIN route_stops rs ON rs.id = dc.stop_id`,
+        `SELECT (SELECT COALESCE(SUM(points), 0) FROM joy_reward_events)
+              - (SELECT COALESCE(SUM(points), 0) FROM joy_reward_events WHERE volunteer_id IN ${LEFT_OUT}) AS total`,
       )
       .first(),
-    db
-      .prepare(
-        `SELECT COALESCE(SUM(m.merit_points), 0) AS total, COUNT(*) AS cnt
-         FROM mission_completions mc
-         JOIN missions m ON m.id = mc.mission_id`,
-      )
-      .first(),
-    db
-      .prepare(
-        `SELECT COALESCE(SUM(dm.merit_points), 0) AS total, COUNT(*) AS cnt
-         FROM daily_mission_completions dmc
-         JOIN daily_missions dm ON dm.id = dmc.daily_mission_id`,
-      )
-      .first(),
-    db.prepare('SELECT COALESCE(SUM(points), 0) AS total FROM joy_reward_events').first(),
-    db.prepare('SELECT COUNT(*) AS cnt FROM volunteers').first(),
+    db.prepare(`SELECT COUNT(*) AS cnt FROM volunteers WHERE id NOT IN ${LEFT_OUT}`).first(),
   ]);
 
   const totalMerit =
@@ -221,7 +207,7 @@ async function computeTeamCoopSummary(db) {
 async function buildMissionTracksState(db, volunteerId) {
   const [{ results: tracks }, { results: missions }, { results: completions }] = await Promise.all([
     db.prepare('SELECT * FROM mission_tracks ORDER BY sort_order ASC').all(),
-    db.prepare('SELECT * FROM missions ORDER BY track_id ASC, level_order ASC').all(),
+    db.prepare('SELECT * FROM missions WHERE hidden = 0 ORDER BY track_id ASC, level_order ASC').all(),
     db
       .prepare(
         'SELECT mission_id, reflection_note, buddy_name, completed_at FROM mission_completions WHERE volunteer_id = ?',
@@ -288,7 +274,7 @@ async function buildRouteStopsState(db, volunteerId, todayDate, dayLock = false)
       db.prepare('SELECT * FROM route_stops ORDER BY day_number ASC').all(),
       db
         .prepare(
-          'SELECT id, stop_id, note, method, bonus_photo_url, bonus_points, checked_in_at FROM daily_checkins WHERE volunteer_id = ?',
+          'SELECT id, stop_id, note, method, bonus_photo_url, bonus_points, base_points, checked_in_at FROM daily_checkins WHERE volunteer_id = ?',
         )
         .bind(volunteerId)
         .all(),
@@ -305,8 +291,14 @@ async function buildRouteStopsState(db, volunteerId, todayDate, dayLock = false)
   const completionMap = new Map(dailyCompletions.map((c) => [Number(c.daily_mission_id), c]));
 
   const missionsByStop = new Map();
+  const hiddenEarned = new Map();
   for (const dm of dailyMissions) {
     const sid = Number(dm.stop_id);
+    if (dm.hidden) {
+      // ภารกิจที่ถูกซ่อนไม่แสดงแล้ว แต่แต้มที่ได้ไปแล้วยังนับ
+      if (completionMap.has(Number(dm.id))) hiddenEarned.set(sid, (hiddenEarned.get(sid) ?? 0) + Number(dm.merit_points));
+      continue;
+    }
     if (!missionsByStop.has(sid)) missionsByStop.set(sid, []);
     missionsByStop.get(sid).push(dm);
   }
@@ -346,8 +338,8 @@ async function buildRouteStopsState(db, volunteerId, todayDate, dayLock = false)
     const dailyMissionEarned = dailyMissionNodes
       .filter((m) => m.status === 'completed')
       .reduce((sum, m) => sum + m.meritPoints, 0);
-    const checkinEarned = record ? Number(s.merit_points) + Number(record.bonus_points ?? 0) : 0;
-    const dailyEarnedPoints = checkinEarned + dailyMissionEarned;
+    const checkinEarned = record ? Number(record.base_points ?? s.merit_points) + Number(record.bonus_points ?? 0) : 0;
+    const dailyEarnedPoints = checkinEarned + dailyMissionEarned + (hiddenEarned.get(stopId) ?? 0);
 
     const isDone = Boolean(record) || (dailyMissionNodes.length > 0 && dailyCompletedCount === dailyMissionNodes.length);
     let status = 'upcoming';
@@ -417,7 +409,7 @@ async function fetchRecentBlessings(db) {
          FROM mission_completions mc
          JOIN volunteers v ON v.id = mc.volunteer_id
          JOIN missions m ON m.id = mc.mission_id
-         WHERE TRIM(mc.reflection_note) <> ''
+         WHERE TRIM(mc.reflection_note) <> '' AND m.hidden = 0 AND v.id NOT IN ${LEFT_OUT}
          ORDER BY mc.completed_at DESC
          LIMIT 6`,
       )
@@ -429,7 +421,7 @@ async function fetchRecentBlessings(db) {
          FROM daily_mission_completions dmc
          JOIN volunteers v ON v.id = dmc.volunteer_id
          JOIN daily_missions dm ON dm.id = dmc.daily_mission_id
-         WHERE TRIM(dmc.reflection_note) <> ''
+         WHERE TRIM(dmc.reflection_note) <> '' AND dm.hidden = 0 AND v.id NOT IN ${LEFT_OUT}
          ORDER BY dmc.completed_at DESC
          LIMIT 6`,
       )
@@ -450,6 +442,117 @@ async function fetchRecentBlessings(db) {
     }));
 }
 
+const STREAKS = [
+  { days: 3, points: 30 },
+  { days: 7, points: 100 },
+];
+const REFERRAL_CAP = 10;
+/** ชื่อและแผนกที่พิมพ์เอง (ยาวสุดในรายชื่อจริงคือ 40 และ 18) */
+const MAX_NAME = 80;
+
+/**
+ * จำนวนวันที่เช็กอินติดกันยาวที่สุด นับเฉพาะวันที่ถึงแล้วจริง
+ * (DAY_LOCK=off เช็กอินล่วงหน้าได้ แต่ยังไม่ได้โบนัสจนกว่าจะถึงวันนั้น)
+ */
+function longestRun(stops, checkedIds, todayDate) {
+  let best = 0;
+  let run = 0;
+  for (const stop of stops) {
+    if (String(stop.unlock_date ?? '') > todayDate) continue;
+    run = checkedIds.has(Number(stop.id)) ? run + 1 : 0;
+    if (run > best) best = run;
+  }
+  return best;
+}
+
+/**
+ * โบนัสหลังเช็กอิน (วันติดกัน ชวนเพื่อน) ใช้ทั้งผู้เล่นเช็กอินเองและผู้ดูแลเพิ่มให้หลายคนพร้อมกัน
+ * ให้ครั้งเดียวต่อเรื่อง เรียกซ้ำไม่ได้เพิ่ม จำนวนคำสั่งเท่าเดิมไม่ว่ากี่คน
+ */
+async function awardCheckinBonuses(db, volunteerIds, todayDate) {
+  const ids = JSON.stringify(volunteerIds);
+  const [stops, checkins, pending] = (
+    await db.batch([
+      db.prepare('SELECT id, unlock_date FROM route_stops ORDER BY day_number'),
+      db.prepare('SELECT volunteer_id, stop_id FROM daily_checkins WHERE volunteer_id IN (SELECT value FROM json_each(?))').bind(ids),
+      db
+        .prepare(
+          `SELECT r.id, r.referrer_id, r.referred_id,
+                  (SELECT COUNT(*) FROM referrals x WHERE x.referrer_id = r.referrer_id AND x.status = 'rewarded') AS rewarded
+           FROM referrals r WHERE r.status = 'pending' AND r.referred_id IN (SELECT value FROM json_each(?)) ORDER BY r.id`,
+        )
+        .bind(ids),
+    ])
+  ).map((r) => r.results);
+
+  const checkedBy = new Map(volunteerIds.map((id) => [id, new Set()]));
+  for (const r of checkins) checkedBy.get(r.volunteer_id)?.add(Number(r.stop_id));
+  const runs = new Map(volunteerIds.map((id) => [id, longestRun(stops, checkedBy.get(id), todayDate)]));
+
+  const events = volunteerIds.flatMap((id) => STREAKS.filter((s) => runs.get(id) >= s.days).map((s) => [id, `streak:${s.days}`, s.points]));
+  // เพื่อนที่ชวนมาเช็กอินครั้งแรก: คนชวน +30 (ไม่เกิน 10 คน) เพื่อน +20
+  const rewarded = new Map(pending.map((r) => [r.referrer_id, Number(r.rewarded)]));
+  for (const r of pending) {
+    const soFar = rewarded.get(r.referrer_id);
+    if (soFar < REFERRAL_CAP) events.push([r.referrer_id, `ref_out:${r.referred_id}`, 30]);
+    rewarded.set(r.referrer_id, soFar + 1);
+    events.push([r.referred_id, `ref_in:${r.referrer_id}`, 20]);
+  }
+
+  const given =
+    events.length === 0
+      ? []
+      : (
+          await db.batch([
+            db
+              .prepare(
+                `INSERT OR IGNORE INTO joy_reward_events (volunteer_id, event_key, points, reward_date)
+                 SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), ?2 FROM json_each(?1)
+                 RETURNING volunteer_id, event_key, points`,
+              )
+              .bind(JSON.stringify(events), todayDate),
+            db
+              .prepare("UPDATE referrals SET status = 'rewarded', rewarded_at = datetime('now') WHERE id IN (SELECT value FROM json_each(?))")
+              .bind(JSON.stringify(pending.map((r) => Number(r.id)))),
+          ])
+        )[0].results;
+
+  return new Map(
+    volunteerIds.map((id) => {
+      const mine = given.filter((g) => g.volunteer_id === id);
+      const sum = (prefix) => mine.filter((g) => g.event_key.startsWith(prefix)).reduce((n, g) => n + Number(g.points), 0);
+      const milestones = mine.filter((g) => g.event_key.startsWith('streak:')).map((g) => Number(g.event_key.slice(7)));
+      return [
+        id,
+        {
+          streakDays: runs.get(id),
+          streakBonusPoints: sum('streak:'),
+          streakMilestone: milestones.length > 0 ? Math.max(...milestones) : null,
+          referralBonusPoints: sum('ref_in:'),
+        },
+      ];
+    }),
+  );
+}
+
+/** โบนัสวันติดกันที่จะไม่เข้าเงื่อนไขแล้ว ถ้าเอาเช็กอินของจุดนี้ออก */
+async function streaksLostWithout(db, volunteerId, stopId, todayDate) {
+  const [stops, checkins, rewards] = (
+    await db.batch([
+      db.prepare('SELECT id, unlock_date FROM route_stops ORDER BY day_number'),
+      db.prepare('SELECT stop_id FROM daily_checkins WHERE volunteer_id = ? AND stop_id <> ?').bind(volunteerId, stopId),
+      db
+        .prepare(`SELECT event_key, points FROM joy_reward_events WHERE volunteer_id = ? AND event_key IN (${STREAKS.map((s) => `'streak:${s.days}'`).join(', ')})`)
+        .bind(volunteerId),
+    ])
+  ).map((r) => r.results);
+  const left = longestRun(stops, new Set(checkins.map((r) => Number(r.stop_id))), todayDate);
+  return rewards
+    .map((r) => ({ days: Number(r.event_key.slice(7)), points: Number(r.points) }))
+    .filter((r) => r.days > left)
+    .sort((a, b) => a.days - b.days);
+}
+
 function toAvatarUrl(photoPath) {
   if (!photoPath) return '';
   return `/api/avatar?p=${encodeURIComponent(photoPath)}`;
@@ -457,9 +560,38 @@ function toAvatarUrl(photoPath) {
 
 const SAFE_AVATAR_RE = /^(upload|vpeace)\/[a-zA-Z0-9._-]+$/;
 
+async function vpeacePhoto(c, photoPath) {
+  if (!SAFE_AVATAR_RE.test(photoPath)) return c.json({ error: 'ไม่พบรูปภาพ' }, 404);
+  const upstream = await fetch(`https://www.v-peace.com/assets/img/profile/${photoPath}`, {
+    headers: { 'User-Agent': 'DhammayatraQuest/1.0' },
+  });
+  if (!upstream.ok) return c.body(null, 404);
+  return new Response(upstream.body, {
+    headers: {
+      'Content-Type': upstream.headers.get('content-type') || 'image/jpeg',
+      'Cache-Control': 'public, max-age=86400',
+    },
+  });
+}
+
+/** ข้อมูลบัญชีที่ส่งกลับตอนเข้าใช้งาน: ไม่มีรหัสสมาชิก PIN หรือรูปที่ฝังใน DB */
+const accountAnswer = (v) => ({
+  id: v.id,
+  display_name: v.display_name,
+  first_name: v.first_name,
+  team_name: v.team_name,
+  avatar_emoji: v.avatar_emoji,
+  registration_source: v.registration_source,
+});
+
+const ACCOUNT_CLOSED = 'บัญชีนี้ปิดแล้ว เข้าใหม่ด้วยชื่อของคุณ หรือถามทีมงานได้เลย';
+
 export function createApp(getDb, options = {}) {
   const app = new Hono();
   const getTodayDate = options.getTodayDate ?? (() => getBangkokDateString());
+  // แต้มของทุกคนสำหรับกระดาน ใช้ซ้ำได้ช่วงสั้น ๆ ต่อ 1 เครื่องเซิร์ฟเวอร์ (แต้มของคนที่เปิดดูอ่านใหม่ทุกครั้ง)
+  const boardTtlMs = options.boardTtlMs ?? 30_000;
+  let boardCache = null;
 
   // ล็อกวันในอนาคต: ตั้ง DAY_LOCK=on ใน env ของ Cloudflare Pages (หรือส่ง options.dayLock ตอนเทสต์)
   function isDayLockOn(c) {
@@ -468,184 +600,48 @@ export function createApp(getDb, options = {}) {
       c?.env?.DAY_LOCK ?? (typeof process !== 'undefined' ? process.env?.DAY_LOCK : undefined) ?? '';
     return String(raw).trim().toLowerCase() === 'on';
   }
+  // โหมดทดลองของลานแสง: เปิดด้วย GAME_LAB=on (npm run dev:lab) เท่านั้น ไม่ตั้งใน wrangler.toml
+  function isGameLabOn(c) {
+    if (typeof options.gameLab === 'boolean') return options.gameLab;
+    const raw =
+      c?.env?.GAME_LAB ?? (typeof process !== 'undefined' ? process.env?.GAME_LAB : undefined) ?? '';
+    return String(raw).trim().toLowerCase() === 'on';
+  }
   function lockedDayMessage(unlockDate) {
     return `จุดนี้เปิดให้เช็กอินและทำภารกิจวันที่ ${thaiShortDate(unlockDate)} อ่านเนื้อหาล่วงหน้าได้เลยครับ`;
   }
 
-  // === ADMIN AUTH: รหัสหลัก ADMIN_TOKEN (owner) + รหัสรายคนในตาราง admin_users (owner/staff) ===
-  // staff: ดูสรุป ส่งออก CSV และดูแล Joy Board / owner: ทำได้ทุกอย่าง รวมถึงจัดการผู้ดูแล
-  // ถ้ายังไม่ตั้ง ADMIN_TOKEN และยังไม่มีผู้ดูแลในตาราง จะเปิดให้เข้าได้ (โหมดพัฒนาในเครื่อง)
-  const STAFF_ALLOWED = [
-    'GET /api/admin/me',
-    'GET /api/admin/summary',
-    'GET /api/admin/export.csv',
-    'GET /api/admin/joy-board',
-    'DELETE /api/admin/joy-board/posts/:id',
-    'DELETE /api/admin/joy-board/replies/:id',
-  ];
-
-  function routeKey(c) {
-    const p = c.req.path.replace(/\/\d+$/, '/:id');
-    return `${c.req.method} ${p}`;
-  }
-
-  function getMasterAdminToken(c) {
-    return (
-      options.adminToken ||
-      c.env?.ADMIN_TOKEN ||
-      (typeof process !== 'undefined' ? process.env?.ADMIN_TOKEN : '') ||
-      ''
-    );
-  }
-
-  app.use('/api/admin/*', async (c, next) => {
-    const db = getDb(c);
-    const masterToken = getMasterAdminToken(c);
-    const headerToken = c.req.header('x-admin-token') || '';
-    const queryToken = c.req.path === '/api/admin/export.csv' ? c.req.query('adminToken') || '' : '';
-    const supplied = (headerToken || queryToken).trim();
-
-    let actor = null;
-    if (supplied) {
-      const suppliedHash = await sha256Hex(supplied);
-      if (masterToken && timingSafeEqualHex(suppliedHash, await sha256Hex(masterToken))) {
-        actor = { id: null, name: 'เจ้าของงาน (รหัสหลัก)', role: 'owner' };
-      } else {
-        const row = await db
-          .prepare('SELECT id, display_name, role FROM admin_users WHERE token_hash = ? AND revoked_at IS NULL')
-          .bind(suppliedHash)
-          .first();
-        if (row) {
-          actor = { id: Number(row.id), name: row.display_name, role: row.role };
-          await db
-            .prepare("UPDATE admin_users SET last_used_at = datetime('now') WHERE id = ?")
-            .bind(row.id)
-            .run();
-        }
+  // บัญชีที่ปิดแล้วบันทึกอะไรเพิ่มไม่ได้ (รวมถึงเครื่องที่ยังเปิดบัญชีเก่าค้างหลังรวมบัญชี) เปิดแอปใหม่แล้วเข้าด้วยชื่อเดิมได้เลย
+  app.use('/api/*', async (c, next) => {
+    if (c.req.method === 'POST' && !c.req.path.startsWith('/api/admin/')) {
+      const body = await c.req.json().catch(() => null);
+      if (typeof body?.volunteerId === 'string') {
+        const row = await getDb(c).prepare('SELECT 1 AS yes FROM volunteers WHERE id = ? AND disabled_at IS NOT NULL').bind(body.volunteerId.trim()).first();
+        if (row) return c.json({ error: ACCOUNT_CLOSED, accountClosed: true }, 403);
       }
     }
-
-    if (!actor) {
-      const activeRow = await db
-        .prepare('SELECT COUNT(*) AS cnt FROM admin_users WHERE revoked_at IS NULL')
-        .first();
-      const hasAdmins = Number(activeRow?.cnt ?? 0) > 0;
-      if (masterToken || hasAdmins) {
-        return c.json({ error: 'ต้องยืนยันรหัสผู้จัดงาน (Admin Token) ก่อนเข้าถึงข้อมูล' }, 401);
-      }
-      actor = { id: null, name: 'โหมดพัฒนา (ยังไม่ตั้งรหัส)', role: 'owner' };
-    }
-
-    if (actor.role !== 'owner' && !STAFF_ALLOWED.includes(routeKey(c))) {
-      return c.json({ error: 'รหัสนี้เป็นสิทธิ์ผู้ช่วยดูแล (staff) ทำรายการนี้ไม่ได้ ต้องใช้สิทธิ์เจ้าของงาน' }, 403);
-    }
-
-    c.set('admin', actor);
-    return next();
+    await next();
+    // ผู้ดูแลปิดบัญชี แก้ชื่อ หรือเพิ่มเช็กอิน: กระดานเห็นผลทันที
+    if (c.req.method !== 'GET' && c.req.path.startsWith('/api/admin/')) boardCache = null;
+    // ไฟล์หน้าเว็บได้ค่าชุดเต็มจาก public/_headers ซึ่ง Cloudflare ไม่ใส่ให้คำตอบของ API
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('X-Frame-Options', 'DENY');
+    c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
   });
 
-  async function logAdminAction(c, action, target = '') {
-    const actor = c.get('admin');
-    if (!actor) return;
-    await getDb(c)
-      .prepare('INSERT INTO admin_audit (actor_name, actor_role, action, target) VALUES (?, ?, ?, ?)')
-      .bind(actor.name, actor.role, action, String(target).slice(0, 200))
-      .run();
-  }
-
-  app.get('/api/admin/me', (c) => {
-    const actor = c.get('admin');
-    return c.json({ name: actor.name, role: actor.role, isMaster: actor.id === null });
-  });
-
-  app.get('/api/admin/users', async (c) => {
-    const { results } = await getDb(c)
-      .prepare(
-        `SELECT id, display_name, role, token_hint, created_by, created_at, last_used_at, revoked_at
-         FROM admin_users ORDER BY revoked_at IS NOT NULL, created_at DESC, id DESC`,
-      )
-      .all();
-    return c.json({
-      users: results.map((r) => ({
-        id: Number(r.id),
-        displayName: r.display_name,
-        role: r.role,
-        tokenHint: r.token_hint,
-        createdBy: r.created_by,
-        createdAt: r.created_at,
-        lastUsedAt: r.last_used_at,
-        revokedAt: r.revoked_at,
-      })),
-    });
-  });
-
-  app.post('/api/admin/users', async (c) => {
-    // ต้องตั้งรหัสหลักก่อน ไม่งั้นในโหมดเปิด ใครก็ตั้งตัวเองเป็นผู้ดูแลแล้วล็อกเจ้าของงานออกได้
-    if (!getMasterAdminToken(c)) {
-      return c.json(
-        { error: 'ต้องตั้งรหัสหลัก ADMIN_TOKEN บนเซิร์ฟเวอร์ก่อน จึงจะเพิ่มผู้ดูแลรายคนได้' },
-        409,
-      );
-    }
-    const body = await c.req.json().catch(() => ({}));
-    const displayName = String(body.displayName ?? '').trim().slice(0, 80);
-    const role = body.role === 'owner' ? 'owner' : 'staff';
-    if (!displayName) {
-      return c.json({ error: 'กรุณาระบุชื่อผู้ดูแล' }, 400);
-    }
-    const token = makeAdminToken();
-    const tokenHint = token.slice(-4);
-    const result = await getDb(c)
-      .prepare('INSERT INTO admin_users (display_name, role, token_hash, token_hint, created_by) VALUES (?, ?, ?, ?, ?)')
-      .bind(displayName, role, await sha256Hex(token), tokenHint, c.get('admin').name)
-      .run();
-    await logAdminAction(c, 'admin_user.create', `${displayName} (${role})`);
-    // รหัสจริงส่งกลับครั้งเดียวตรงนี้ ฐานข้อมูลเก็บแค่ hash
-    return c.json({ user: { id: result.meta.last_row_id, displayName, role, tokenHint }, token }, 201);
-  });
-
-  app.delete('/api/admin/users/:id', async (c) => {
-    const db = getDb(c);
-    const userId = Number(c.req.param('id'));
-    if (!Number.isFinite(userId)) {
-      return c.json({ error: 'รหัสผู้ดูแลไม่ถูกต้อง' }, 400);
-    }
-    const actor = c.get('admin');
-    if (actor.id === userId) {
-      return c.json({ error: 'ถอนสิทธิ์ตัวเองไม่ได้ ให้เจ้าของงานคนอื่นเป็นผู้ถอน' }, 400);
-    }
-    const existing = await db
-      .prepare('SELECT id, display_name, revoked_at FROM admin_users WHERE id = ?')
-      .bind(userId)
-      .first();
-    if (!existing) {
-      return c.json({ error: 'ไม่พบผู้ดูแลที่ต้องการถอนสิทธิ์' }, 404);
-    }
-    if (!existing.revoked_at) {
-      await db.prepare("UPDATE admin_users SET revoked_at = datetime('now') WHERE id = ?").bind(userId).run();
-      await logAdminAction(c, 'admin_user.revoke', existing.display_name);
-    }
-    return c.json({ ok: true });
-  });
-
-  app.get('/api/admin/audit', async (c) => {
-    const limit = Math.max(1, Math.min(500, Number(c.req.query('limit') ?? 100) || 100));
-    const { results } = await getDb(c)
-      .prepare(
-        'SELECT id, actor_name, actor_role, action, target, created_at FROM admin_audit ORDER BY id DESC LIMIT ?',
-      )
-      .bind(limit)
-      .all();
-    return c.json({
-      entries: results.map((r) => ({
-        id: Number(r.id),
-        actorName: r.actor_name,
-        actorRole: r.actor_role,
-        action: r.action,
-        target: r.target,
-        createdAt: r.created_at,
-      })),
-    });
+  const { logAdminAction } = registerAdminRoutes(app, {
+    getDb,
+    getTodayDate,
+    now: options.now ?? (() => new Date()),
+    adminToken: options.adminToken,
+    adminOpen: options.adminOpen,
+    dayLock: isDayLockOn,
+    toAvatarUrl,
+    awardCheckins: awardCheckinBonuses,
+    streaksLostWithout,
+    checkinPhoto: (row, volunteerId) => ownImage(row, 'photo', `/api/img/checkin/${Number(row.id)}`).replace('?v=', `?volunteerId=${encodeURIComponent(volunteerId)}&v=`),
+    imageAnswer: dataUrlResponse,
+    sleep: options.sleep,
   });
 
   // === รูปที่ผู้ใช้อัปโหลด (data URL ใน DB) ส่งเป็นไฟล์ภาพจริง แคชได้ด้วย ?v= ===
@@ -666,17 +662,22 @@ export function createApp(getDb, options = {}) {
 
   app.get('/api/img/avatar/:volunteerId', async (c) => {
     const row = await getDb(c)
-      .prepare('SELECT custom_avatar_url FROM volunteers WHERE id = ?')
+      .prepare('SELECT custom_avatar_url, avatar_url FROM volunteers WHERE id = ?')
       .bind(c.req.param('volunteerId'))
       .first();
+    if (c.req.query('v') === 'vpeace') {
+      return vpeacePhoto(c, decodeURIComponent(String(row?.avatar_url ?? '').replace('/api/avatar?p=', '')));
+    }
     return dataUrlResponse(c, row?.custom_avatar_url, 'public, max-age=31536000, immutable');
   });
 
   app.get('/api/img/joy/:postId', async (c) => {
     const row = await getDb(c)
-      .prepare('SELECT image_url FROM joy_posts WHERE id = ?')
+      .prepare('SELECT image_url, hidden_at FROM joy_posts WHERE id = ?')
       .bind(Number(c.req.param('postId')))
       .first();
+    // รูปของโพสต์ที่ซ่อนไว้ ทีมงานเปิดจาก /api/admin/board/:id/image
+    if (row?.hidden_at) return c.json({ error: 'ไม่พบรูปภาพ' }, 404);
     return dataUrlResponse(c, row?.image_url, 'public, max-age=31536000, immutable');
   });
 
@@ -705,6 +706,12 @@ export function createApp(getDb, options = {}) {
     });
   });
 
+  // สวิตช์ที่ผู้เล่นทุกคนเห็นเหมือนกัน อ่านแถวเดียวสองแถว ใช้ได้ก่อนเข้าสู่ระบบ
+  app.get('/api/features', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(await loadFeatures(getDb(c)));
+  });
+
   // คำสอนหลวงปู่ทั้งชุด (ฝั่งแอปสุ่มเองเพื่อไม่ให้ได้บทซ้ำจนกว่าจะครบ) เนื้อหาเปลี่ยนน้อยจึงแคชได้ 1 ชม.
   app.get('/api/teachings', async (c) => {
     const { results } = await getDb(c)
@@ -715,23 +722,16 @@ export function createApp(getDb, options = {}) {
   });
 
   app.get('/api/avatar', async (c) => {
+    const ref = Number(c.req.query('ref'));
+    if (Number.isInteger(ref) && ref > 0) {
+      const row = await getDb(c).prepare('SELECT photo_path FROM member_directory WHERE rowid = ?').bind(ref).first();
+      return vpeacePhoto(c, String(row?.photo_path ?? ''));
+    }
     const p = String(c.req.query('p') ?? '').trim();
     if (!SAFE_AVATAR_RE.test(p)) {
       return c.json({ error: 'Invalid avatar path' }, 400);
     }
-    const upstream = await fetch(`https://www.v-peace.com/assets/img/profile/${p}`, {
-      headers: { 'User-Agent': 'DhammayatraQuest/1.0' },
-    });
-    if (!upstream.ok) {
-      return c.body(null, 404);
-    }
-    const contentType = upstream.headers.get('content-type') || 'image/jpeg';
-    return new Response(upstream.body, {
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=86400',
-      },
-    });
+    return vpeacePhoto(c, p);
   });
 
   app.get('/api/directory/search', async (c) => {
@@ -739,14 +739,17 @@ export function createApp(getDb, options = {}) {
     const q = String(c.req.query('q') ?? '').trim();
     const level = String(c.req.query('level') ?? '').trim();
     const status = String(c.req.query('status') ?? '').trim();
+    // รายชื่อคนจริง: ต้องพิมพ์อย่างน้อย 2 ตัวอักษรก่อน (ไม่นับช่องว่างและ % _)
+    if ([...q.replace(/[%_\s]/g, '')].length < 2) return c.json({ totalDirectory: 0, items: [] });
 
     const where = [];
     const params = [];
 
     if (q) {
-      const pattern = `%${q}%`;
-      where.push('(full_name LIKE ? OR member_code LIKE ? OR department LIKE ? OR position LIKE ?)');
-      params.push(pattern, pattern, pattern, pattern);
+      // instr แทน LIKE: D1 รับ LIKE ได้ไม่เกิน 50 ไบต์ (ชื่อไทยราว 16 ตัว)
+      // รหัสต้องพิมพ์ครบจึงเจอ ค้นทีละส่วนได้จะไล่เดารหัสของคนอื่นได้
+      where.push('(instr(lower(full_name), lower(?)) > 0 OR member_code = ? OR instr(lower(department), lower(?)) > 0 OR instr(lower(position), lower(?)) > 0)');
+      params.push(q, q, q, q);
     }
     if (level && level !== 'all') {
       where.push('level = ?');
@@ -759,16 +762,18 @@ export function createApp(getDb, options = {}) {
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     const sql = `
-      SELECT member_code, full_name, position, department, level, status, merit_count, photo_path
+      SELECT rowid AS ref, member_code, full_name, position, department, level, status, merit_count, photo_path
       FROM member_directory
       ${whereSql}
       ORDER BY
+        ${q ? "CASE WHEN lower(trim(replace(full_name, '  ', ' '))) = lower(?) OR member_code = ? THEN 0 ELSE 1 END," : ''}
         CASE status WHEN 'active' THEN 0 WHEN 'inactive' THEN 1 WHEN 'expired' THEN 2 ELSE 3 END ASC,
         CASE WHEN photo_path <> '' THEN 0 ELSE 1 END ASC,
         merit_count DESC
       LIMIT 20
     `;
 
+    if (q) params.push(q.replace(/\s+/g, ' '), q);
     const stmt = db.prepare(sql);
     const queryResult = params.length > 0 ? await stmt.bind(...params).all() : await stmt.all();
     const totalRow = await db.prepare('SELECT COUNT(*) AS cnt FROM member_directory').first();
@@ -776,15 +781,15 @@ export function createApp(getDb, options = {}) {
     return c.json({
       totalDirectory: Number(totalRow?.cnt ?? 0),
       items: queryResult.results.map((r) => ({
-        memberCode: r.member_code,
+        ref: Number(r.ref),
+        codeHint: `•••${String(r.member_code).slice(-2)}`,
         fullName: r.full_name,
         position: r.position,
         department: r.department,
         level: r.level,
         status: r.status,
         meritCount: Number(r.merit_count ?? 0),
-        photoPath: r.photo_path || '',
-        avatarUrl: toAvatarUrl(r.photo_path || ''),
+        avatarUrl: CODE_PHOTO_RE.test(r.photo_path) ? `/api/avatar?ref=${Number(r.ref)}` : toAvatarUrl(r.photo_path || ''),
       })),
     });
   });
@@ -804,7 +809,17 @@ export function createApp(getDb, options = {}) {
     const avatarEmoji = String(body.avatarEmoji ?? '🌼').trim() || '🌼';
 
     let dirRecord = null;
-    if (rawMemberCode) {
+    if (body.directoryRef !== undefined && body.directoryRef !== null) {
+      // เลขอ้างอิงใช้ระหว่างค้นหากับแตะชื่อเท่านั้น ชื่อต้องตรงด้วย เผื่อเพิ่งนำเข้ารายชื่อใหม่แล้วเลขเลื่อน
+      const ref = Number(body.directoryRef);
+      if (Number.isInteger(ref)) {
+        dirRecord = await db
+          .prepare('SELECT * FROM member_directory WHERE rowid = ? AND full_name = ?')
+          .bind(ref, rawDisplayName)
+          .first();
+      }
+      if (!dirRecord) return c.json({ error: 'รายชื่อเพิ่งปรับปรุง ลองค้นชื่อแล้วแตะอีกครั้งนะ' }, 409);
+    } else if (rawMemberCode) {
       dirRecord = await db
         .prepare('SELECT * FROM member_directory WHERE member_code = ?')
         .bind(rawMemberCode)
@@ -827,16 +842,24 @@ export function createApp(getDb, options = {}) {
       return c.json({ error: 'กรุณาเลือกรายชื่อ หรือกรอกชื่อจริง/ชื่อเล่น และรหัส 4 หลัก' }, 400);
     }
 
-    const existing = memberCode
+    let existing = memberCode
       ? await db
-          .prepare('SELECT * FROM volunteers WHERE member_code = ? OR (display_name = ? AND pin_code = ?)')
+          .prepare('SELECT * FROM volunteers WHERE member_code = ? OR (display_name = ? AND pin_code = ?) ORDER BY disabled_at IS NOT NULL LIMIT 1')
           .bind(memberCode, displayName, pinCode)
           .first()
       : await db
-          .prepare('SELECT * FROM volunteers WHERE display_name = ? AND pin_code = ?')
+          // ชื่อเดิมก่อนผูก V-PEACE ยังเข้าได้ จะได้ไม่เผลอเปิดบัญชีใหม่
+          .prepare(
+            `SELECT * FROM volunteers WHERE pin_code = ?2 AND (display_name = ?1 OR former_name = ?1)
+             ORDER BY disabled_at IS NOT NULL, display_name <> ?1 LIMIT 1`,
+          )
           .bind(displayName, pinCode)
           .first();
 
+    if (existing?.merged_into) {
+      existing = await db.prepare('SELECT * FROM volunteers WHERE id = ?').bind(existing.merged_into).first();
+    }
+    if (existing?.disabled_at) return c.json({ error: 'บัญชีนี้ปิดอยู่ ถามทีมงานได้เลย' }, 403);
     if (existing) {
       if (dirRecord && existing.registration_source !== 'vpeace_verified') {
         await db
@@ -849,17 +872,33 @@ export function createApp(getDb, options = {}) {
           .run();
       }
       const fresh = await db.prepare('SELECT * FROM volunteers WHERE id = ?').bind(existing.id).first();
-      return c.json({ volunteer: fresh, isNew: false });
+      return c.json({ volunteer: accountAnswer(fresh), isNew: false });
     }
 
-    const id = makeVolunteerId();
+    // จำกัดเฉพาะชื่อที่พิมพ์เองตอนเปิดบัญชีใหม่ เท่ากับที่ผู้จัดงานแก้ชื่อได้ ชื่อในรายชื่อและบัญชีเดิมไม่ถูกตัด
+    if (!dirRecord) {
+      const long = [
+        ['ชื่อ', displayName, MAX_NAME],
+        ['ชื่อจริง', firstName, MAX_NAME],
+        ['นามสกุล', lastName, MAX_NAME],
+        ['ชื่อเล่น', nickname, MAX_NAME],
+        ['ชื่อแผนก', teamName, MAX_NAME],
+        ['ประเภทสมาชิก', memberLevel, 40],
+        ['รูปแทนตัว', avatarEmoji, 16],
+      ].find(([, value, most]) => value.length > most);
+      if (long) return c.json({ error: `${long[0]}ยาวเกินไป ขอไม่เกิน ${long[2]} ตัวอักษร` }, 400);
+    }
+
+    // ปุ่ม "ลองเล่นตัวอย่างก่อน" ใช้บัญชีเดียวกันทุกคน สร้างเมื่อกดครั้งแรก และไม่นับเป็นอาสาสมัคร
+    const demo = displayName === 'พี่นก' && pinCode === '1111' && teamName === 'ทีมปทุมธานี 1' && !dirRecord;
+    const id = demo ? 'seed-v1' : makeVolunteerId();
     await db
       .prepare(
-        `INSERT INTO volunteers (
+        `INSERT OR IGNORE INTO volunteers (
            id, display_name, first_name, last_name, nickname,
            pin_code, team_name, avatar_emoji, avatar_url,
-           member_code, member_level, registration_source
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           member_code, member_level, registration_source, is_test
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -873,12 +912,13 @@ export function createApp(getDb, options = {}) {
         avatarUrl,
         memberCode,
         memberLevel,
-        registrationSource,
+        demo ? 'demo_seed' : registrationSource,
+        demo ? 1 : 0,
       )
       .run();
 
-    if (rawRefCode && rawRefCode !== id) {
-      const referrer = await db.prepare('SELECT id FROM volunteers WHERE id = ?').bind(rawRefCode).first();
+    if (rawRefCode && rawRefCode !== id && !demo) {
+      const referrer = await db.prepare('SELECT COALESCE(merged_into, id) AS id FROM volunteers WHERE id = ?').bind(rawRefCode).first();
       if (referrer) {
         await db
           .prepare(
@@ -891,7 +931,7 @@ export function createApp(getDb, options = {}) {
     }
 
     const created = await db.prepare('SELECT * FROM volunteers WHERE id = ?').bind(id).first();
-    return c.json({ volunteer: created, isNew: true }, 201);
+    return c.json({ volunteer: accountAnswer(created), isNew: true }, 201);
   });
 
   app.get('/api/state', async (c) => {
@@ -905,10 +945,14 @@ export function createApp(getDb, options = {}) {
     if (!volunteer) {
       return c.json({ error: 'ไม่พบข้อมูลอาสาสมัคร' }, 404);
     }
+    // 404 = แอปพากลับไปหน้าเข้าใช้งาน ซึ่งพาไปบัญชีที่รวมแล้วให้เอง
+    if (volunteer.disabled_at) return c.json({ error: ACCOUNT_CLOSED, accountClosed: true }, 404);
 
     const todayDate = getTodayDate();
-    const [meritPoints, todayPoints, routeStops, tracks, coop, recentBlessings, teamRows, todayTeamCheckins] =
+    const [announcement, features, meritPoints, todayPoints, routeStops, tracks, coop, recentBlessings, teamRows, todayTeamCheckins] =
       await Promise.all([
+        currentAnnouncement(db, (options.now?.() ?? new Date()).toISOString()),
+        loadFeatures(db),
         computeVolunteerMerit(db, volunteerId),
         computeVolunteerTodayMerit(db, volunteerId, todayDate),
         buildRouteStopsState(db, volunteerId, todayDate, isDayLockOn(c)),
@@ -919,7 +963,7 @@ export function createApp(getDb, options = {}) {
           .prepare(
             `SELECT id, display_name, avatar_emoji, avatar_url, custom_avatar_url
              FROM volunteers
-             WHERE team_name = ?
+             WHERE team_name = ? AND id NOT IN ${LEFT_OUT}
              ORDER BY created_at DESC
              LIMIT 12`,
           )
@@ -931,7 +975,7 @@ export function createApp(getDb, options = {}) {
              FROM daily_checkins dc
              JOIN volunteers v ON v.id = dc.volunteer_id
              LEFT JOIN route_stops rs ON rs.id = dc.stop_id
-             WHERE v.team_name = ? AND (date(dc.checked_in_at) = ? OR rs.unlock_date = ?)`,
+             WHERE v.team_name = ? AND v.id NOT IN ${LEFT_OUT} AND (date(dc.checked_in_at) = ? OR rs.unlock_date = ?)`,
           )
           .bind(volunteer.team_name, todayDate, todayDate)
           .all(),
@@ -969,6 +1013,8 @@ export function createApp(getDb, options = {}) {
     const totalDailyMissions = routeStops.reduce((sum, s) => sum + s.dailyMissionsTotalCount, 0);
 
     return c.json({
+      announcement,
+      features,
       todayDate,
       currentDay,
       totalDays: routeStops.length || TOTAL_TRIP_DAYS,
@@ -978,9 +1024,8 @@ export function createApp(getDb, options = {}) {
         teamName: volunteer.team_name,
         avatarEmoji: volunteer.avatar_emoji,
         avatarUrl: resolveAvatarUrl(volunteer),
-        vpeaceAvatarUrl: volunteer.avatar_url || '',
+        vpeaceAvatarUrl: avatarSrc(volunteer.id, '', volunteer.avatar_url),
         customAvatarUrl: avatarSrc(volunteer.id, volunteer.custom_avatar_url, ''),
-        memberCode: volunteer.member_code || '',
         memberLevel: volunteer.member_level || 'อาสาสมัคร',
         registrationSource: volunteer.registration_source || 'self_registered',
         largeTextMode: Boolean(volunteer.large_text_mode),
@@ -1071,6 +1116,36 @@ export function createApp(getDb, options = {}) {
     });
   });
 
+  // เดารหัสเช็กอิน: ผิดครบ 10 ครั้งใน 10 นาที เหลือลองได้ครั้งเดียวทุก 30 วินาที นับรายคน คนอื่นใน Wi-Fi เดียวกันไม่เกี่ยว
+  const GUESS_TRIES = 10;
+  const GUESS_WINDOW_MS = 10 * 60 * 1000;
+  const GUESS_GAP_MS = 30 * 1000;
+  const nowMs = () => (options.now?.() ?? new Date()).getTime();
+
+  /** วินาทีที่ต้องรอ 0 = ลองได้เลย (จองรอบในคำสั่งเดียว ส่งพร้อมกันหลายคำขอก็ได้แค่รอบเดียว) */
+  async function guessWait(db, volunteerId) {
+    const at = nowMs();
+    const row = await db.prepare('SELECT failures, window_start, last_at FROM checkin_guesses WHERE volunteer_id = ?').bind(volunteerId).first();
+    if (!row || Number(row.failures) < GUESS_TRIES || Number(row.window_start) + GUESS_WINDOW_MS <= at) return 0;
+    const mine = await db
+      .prepare('UPDATE checkin_guesses SET last_at = ?1 WHERE volunteer_id = ?2 AND last_at <= ?3')
+      .bind(at, volunteerId, at - GUESS_GAP_MS)
+      .run();
+    if (Number(mine.meta?.changes ?? 0) > 0) return 0;
+    return Math.max(1, Math.ceil((Math.max(Number(row.last_at), at - GUESS_GAP_MS + 1) + GUESS_GAP_MS - at) / 1000));
+  }
+  const countGuess = (db, volunteerId) =>
+    db
+      .prepare(
+        `INSERT INTO checkin_guesses (volunteer_id, failures, window_start, last_at) VALUES (?1, 1, ?2, ?2)
+         ON CONFLICT (volunteer_id) DO UPDATE SET
+           failures = CASE WHEN window_start <= ?3 THEN 1 ELSE failures + 1 END,
+           window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END,
+           last_at = ?2`,
+      )
+      .bind(volunteerId, nowMs(), nowMs() - GUESS_WINDOW_MS)
+      .run();
+
   app.post('/api/checkin', async (c) => {
     const db = getDb(c);
     const body = await c.req.json();
@@ -1094,6 +1169,14 @@ export function createApp(getDb, options = {}) {
     if (!lookupCode) {
       return c.json({ error: 'กรุณาสแกน QR หรือกรอกโค้ดประจำวันที่หน้างาน' }, 400);
     }
+    if (!(await db.prepare('SELECT 1 AS yes FROM volunteers WHERE id = ?').bind(volunteerId).first())) {
+      return c.json({ error: 'ไม่พบข้อมูลอาสาสมัคร' }, 404);
+    }
+    const wait = await guessWait(db, volunteerId);
+    if (wait > 0) {
+      c.header('Retry-After', String(wait));
+      return c.json({ error: `ลองมาหลายครั้งแล้ว พักสักครู่นะ อีก ${wait} วินาทีค่อยลองใหม่ หรือชวนทีมงานใกล้ ๆ มาช่วยดูได้เลย`, retryAfter: wait }, 429);
+    }
     const stop = await db
       .prepare(
         "SELECT * FROM route_stops WHERE UPPER(qr_code_token) = ? OR (daily_code <> '' AND UPPER(daily_code) = ?)",
@@ -1102,6 +1185,7 @@ export function createApp(getDb, options = {}) {
       .first();
 
     if (!stop) {
+      await countGuess(db, volunteerId);
       return c.json({ error: 'ไม่พบรหัสจุดเช็กอิน กรุณาตรวจสอบรหัส QR หรือโค้ดประจำวันอีกครั้ง' }, 404);
     }
     if (stopIdInput && Number(stop.id) !== stopIdInput) {
@@ -1136,85 +1220,7 @@ export function createApp(getDb, options = {}) {
       .bind(volunteerId, Number(stop.id), note, method, bonusPhotoUrl, bonusPoints)
       .run();
 
-    // Compute consecutive check-in streak & award Adopt Me milestone bonuses once (3 days +30, 7 days +100)
-    const [{ results: allStops }, { results: myCheckins }] = await Promise.all([
-      db
-        .prepare('SELECT id, day_number, unlock_date FROM route_stops ORDER BY day_number ASC')
-        .all(),
-      db.prepare('SELECT stop_id FROM daily_checkins WHERE volunteer_id = ?').bind(volunteerId).all(),
-    ]);
-    const checkedIds = new Set(myCheckins.map((r) => Number(r.stop_id)));
-    // คำนวณสตรีคสูงสุดจากวันที่เช็กอินต่อเนื่องกัน (รองรับกรณีเปิดให้เข้าทำได้ครบทั้ง 31 วัน)
-    let streakDays = 0;
-    let currentRun = 0;
-    for (let i = 0; i < allStops.length; i++) {
-      if (checkedIds.has(Number(allStops[i].id))) {
-        currentRun += 1;
-        if (currentRun > streakDays) streakDays = currentRun;
-      } else {
-        currentRun = 0;
-      }
-    }
-
-    let streakBonusPoints = 0;
-    let streakMilestone = null;
-    for (const milestone of [
-      { days: 3, points: 30 },
-      { days: 7, points: 100 },
-    ]) {
-      if (streakDays >= milestone.days) {
-        const resBonus = await db
-          .prepare(
-            `INSERT OR IGNORE INTO joy_reward_events (volunteer_id, event_key, points, reward_date)
-             VALUES (?, ?, ?, ?)`,
-          )
-          .bind(volunteerId, `streak:${milestone.days}`, milestone.points, todayDate)
-          .run();
-        if (Number(resBonus.meta?.changes ?? 0) > 0) {
-          streakBonusPoints += milestone.points;
-          streakMilestone = milestone.days;
-        }
-      }
-    }
-
-    // Award Win-Win referral bonus on the invited friend's first check-in (referrer +30 cap 10, friend +20)
-    let referralBonusPoints = 0;
-    const pendingRef = await db
-      .prepare("SELECT * FROM referrals WHERE referred_id = ? AND status = 'pending'")
-      .bind(volunteerId)
-      .first();
-    if (pendingRef) {
-      const refCountRow = await db
-        .prepare("SELECT COUNT(*) AS cnt FROM referrals WHERE referrer_id = ? AND status = 'rewarded'")
-        .bind(pendingRef.referrer_id)
-        .first();
-      const rewardedSoFar = Number(refCountRow?.cnt ?? 0);
-
-      if (rewardedSoFar < 10) {
-        await db
-          .prepare(
-            `INSERT OR IGNORE INTO joy_reward_events (volunteer_id, event_key, points, reward_date)
-             VALUES (?, ?, 30, ?)`,
-          )
-          .bind(pendingRef.referrer_id, `ref_out:${volunteerId}`, todayDate)
-          .run();
-      }
-      const friendRes = await db
-        .prepare(
-          `INSERT OR IGNORE INTO joy_reward_events (volunteer_id, event_key, points, reward_date)
-           VALUES (?, ?, 20, ?)`,
-        )
-        .bind(volunteerId, `ref_in:${pendingRef.referrer_id}`, todayDate)
-        .run();
-      if (Number(friendRes.meta?.changes ?? 0) > 0) {
-        referralBonusPoints = 20;
-      }
-      await db
-        .prepare("UPDATE referrals SET status = 'rewarded', rewarded_at = datetime('now') WHERE id = ?")
-        .bind(pendingRef.id)
-        .run();
-    }
-
+    const { streakDays, streakBonusPoints, streakMilestone, referralBonusPoints } = (await awardCheckinBonuses(db, [volunteerId], todayDate)).get(volunteerId);
     const totalMerit = await computeVolunteerMerit(db, volunteerId);
     return c.json({
       ok: true,
@@ -1290,7 +1296,7 @@ export function createApp(getDb, options = {}) {
         `SELECT dm.*, rs.unlock_date, rs.day_number
          FROM daily_missions dm
          JOIN route_stops rs ON rs.id = dm.stop_id
-         WHERE dm.id = ?`,
+         WHERE dm.id = ? AND dm.hidden = 0`,
       )
       .bind(dailyMissionId)
       .first();
@@ -1346,15 +1352,15 @@ export function createApp(getDb, options = {}) {
       return c.json({ error: 'ข้อมูลภารกิจไม่ถูกต้อง' }, 400);
     }
 
-    const mission = await db.prepare('SELECT * FROM missions WHERE id = ?').bind(missionId).first();
+    const mission = await db.prepare('SELECT * FROM missions WHERE id = ? AND hidden = 0').bind(missionId).first();
     if (!mission) {
       return c.json({ error: 'ไม่พบภารกิจที่เลือก' }, 404);
     }
 
     if (Number(mission.level_order) > 1) {
       const prevMission = await db
-        .prepare('SELECT id FROM missions WHERE track_id = ? AND level_order = ?')
-        .bind(Number(mission.track_id), Number(mission.level_order) - 1)
+        .prepare('SELECT id FROM missions WHERE track_id = ? AND level_order < ? AND hidden = 0 ORDER BY level_order DESC LIMIT 1')
+        .bind(Number(mission.track_id), Number(mission.level_order))
         .first();
 
       if (prevMission) {
@@ -1396,159 +1402,137 @@ export function createApp(getDb, options = {}) {
     });
   });
 
+  /** แต้มรวมและแต้มวันนี้ (เวลาไทย) ของทุกคนที่อยู่ในกระดาน รวมเป็นกลุ่มครั้งเดียว อ่านจาก index ไม่แตะรูป */
+  async function loadBoard(db, todayDate) {
+    if (boardCache?.todayDate === todayDate && Date.now() - boardCache.at < boardTtlMs) return boardCache;
+    const [{ results: people }, { results: today }, { results: stops }] = await Promise.all([
+      db
+        .prepare(
+          `SELECT v.rowid AS n, v.id, v.team_name, v.created_at, COALESCE(p.merit, 0) AS merit
+           FROM ${PEOPLE} LEFT JOIN (${pointsSql()}) p ON p.volunteer_id = v.id
+           WHERE v.is_test = 0 AND v.disabled_at IS NULL AND v.registration_source <> 'demo_seed'`,
+        )
+        .all(),
+      db
+        .prepare(
+          `SELECT volunteer_id AS id, SUM(p) AS points FROM (
+             SELECT volunteer_id, COALESCE(base_points, rs.merit_points) + COALESCE(bonus_points, 0) AS p
+               FROM daily_checkins JOIN route_stops rs ON rs.id = stop_id WHERE ${onDate('checked_in_at')}
+             UNION ALL
+             SELECT volunteer_id, m.merit_points FROM mission_completions JOIN missions m ON m.id = mission_id WHERE ${onDate('completed_at')}
+             UNION ALL
+             SELECT volunteer_id, dm.merit_points FROM daily_mission_completions JOIN daily_missions dm ON dm.id = daily_mission_id WHERE ${onDate('completed_at')}
+             UNION ALL
+             SELECT volunteer_id, points FROM joy_reward_events WHERE reward_date = ?3
+           ) GROUP BY volunteer_id`,
+        )
+        .bind(...dateArgs(todayDate))
+        .all(),
+      db.prepare('SELECT day_number, unlock_date FROM route_stops ORDER BY day_number ASC').all(),
+    ]);
+    const todayById = new Map(today.map((r) => [r.id, Number(r.points)]));
+    boardCache = { at: Date.now(), todayDate, stops, people: people.map((v) => boardPerson(v, Number(v.merit), todayById.get(v.id))) };
+    return boardCache;
+  }
+
+  /** today = undefined คือวันนี้ยังไม่ได้ทำอะไร */
+  const boardPerson = (v, merit, today) => ({
+    n: Number(v.n),
+    id: v.id,
+    team: v.team_name,
+    createdAt: v.created_at,
+    merit,
+    today,
+  });
+
   app.get('/api/leaderboard', async (c) => {
     const db = getDb(c);
     const volunteerId = String(c.req.query('volunteerId') ?? '').trim();
     const todayDate = getTodayDate();
+    const board = await loadBoard(db, todayDate);
+    const { stops } = board;
+    let people = board.people;
+    if (volunteerId) {
+      const [me, merit, today] = await Promise.all([
+        db
+          .prepare(
+            `SELECT rowid AS n, id, team_name, created_at,
+                    is_test = 1 OR disabled_at IS NOT NULL OR registration_source = 'demo_seed' AS left_out
+             FROM volunteers WHERE id = ?`,
+          )
+          .bind(volunteerId)
+          .first(),
+        computeVolunteerMerit(db, volunteerId),
+        computeVolunteerTodayMerit(db, volunteerId, todayDate),
+      ]);
+      people = people.filter((v) => v.id !== volunteerId);
+      if (me && !Number(me.left_out)) people.push(boardPerson(me, merit, today || undefined));
+    }
 
-    const [{ results: allVolunteers }, { results: dailyDeptRows }, { results: stops }, { results: todayRows }] = await Promise.all([
-      db
-        .prepare(
-          `SELECT v.id, v.display_name, v.team_name, v.avatar_emoji, v.avatar_url, v.custom_avatar_url, v.created_at,
-                  v.registration_source,
-                  ${VOLUNTEER_MERIT_SQL} AS merit_points
-           FROM volunteers v
-           ORDER BY merit_points DESC, v.created_at ASC`,
-        )
-        .all(),
-      db
-        .prepare(
-          `SELECT team_name, SUM(pts) AS today_points
-           FROM (
-             SELECT v.team_name, COALESCE(SUM(rs.merit_points + COALESCE(dc.bonus_points, 0)), 0) AS pts
-             FROM daily_checkins dc
-             JOIN volunteers v ON v.id = dc.volunteer_id
-             JOIN route_stops rs ON rs.id = dc.stop_id
-             WHERE date(dc.checked_in_at, '+7 hours') = ?
-               AND COALESCE(v.registration_source, '') <> 'demo_seed'
-             GROUP BY v.team_name
-             UNION ALL
-             SELECT v.team_name, COALESCE(SUM(m.merit_points), 0) AS pts
-             FROM mission_completions mc
-             JOIN volunteers v ON v.id = mc.volunteer_id
-             JOIN missions m ON m.id = mc.mission_id
-             WHERE date(mc.completed_at, '+7 hours') = ?
-               AND COALESCE(v.registration_source, '') <> 'demo_seed'
-             GROUP BY v.team_name
-             UNION ALL
-             SELECT v.team_name, COALESCE(SUM(dm.merit_points), 0) AS pts
-             FROM daily_mission_completions dmc
-             JOIN volunteers v ON v.id = dmc.volunteer_id
-             JOIN daily_missions dm ON dm.id = dmc.daily_mission_id
-             WHERE date(dmc.completed_at, '+7 hours') = ?
-               AND COALESCE(v.registration_source, '') <> 'demo_seed'
-             GROUP BY v.team_name
-             UNION ALL
-             SELECT v.team_name, COALESCE(SUM(jr.points), 0) AS pts
-             FROM joy_reward_events jr
-             JOIN volunteers v ON v.id = jr.volunteer_id
-             WHERE jr.reward_date = ?
-               AND COALESCE(v.registration_source, '') <> 'demo_seed'
-             GROUP BY v.team_name
-           )
-           GROUP BY team_name
-           ORDER BY today_points DESC
-           LIMIT 1`,
-        )
-        .bind(todayDate, todayDate, todayDate, todayDate)
-        .all(),
-      db.prepare('SELECT day_number, unlock_date FROM route_stops ORDER BY day_number ASC').all(),
-      // ดวงบุญที่ได้ "วันนี้" (เวลาไทย) ต่อคน: เช็กอิน + ภารกิจ + ภารกิจรายวัน + โบนัส
-      db
-        .prepare(
-          `SELECT volunteer_id, SUM(pts) AS today_points
-           FROM (
-             SELECT dc.volunteer_id, rs.merit_points + COALESCE(dc.bonus_points, 0) AS pts
-             FROM daily_checkins dc JOIN route_stops rs ON rs.id = dc.stop_id
-             WHERE date(dc.checked_in_at, '+7 hours') = ?
-             UNION ALL
-             SELECT mc.volunteer_id, m.merit_points AS pts
-             FROM mission_completions mc JOIN missions m ON m.id = mc.mission_id
-             WHERE date(mc.completed_at, '+7 hours') = ?
-             UNION ALL
-             SELECT dmc.volunteer_id, dm.merit_points AS pts
-             FROM daily_mission_completions dmc JOIN daily_missions dm ON dm.id = dmc.daily_mission_id
-             WHERE date(dmc.completed_at, '+7 hours') = ?
-             UNION ALL
-             SELECT jr.volunteer_id, jr.points AS pts
-             FROM joy_reward_events jr
-             WHERE jr.reward_date = ?
-           )
-           GROUP BY volunteer_id
-           HAVING SUM(pts) > 0`,
-        )
-        .bind(todayDate, todayDate, todayDate, todayDate)
-        .all(),
-    ]);
+    // แต้มมากก่อน เท่ากันให้คนที่มาก่อน
+    const ranked = [...people].sort(
+      (a, b) => b.merit - a.merit || (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.n - b.n),
+    );
+    const place = new Map(ranked.map((v, idx) => [v.id, idx + 1]));
+    // วันนี้: คนเดียวกัน เรียงตามแต้มที่ได้วันนี้ (ตรายศยังมาจากแต้มรวม)
+    const dailyRanked = ranked.filter((v) => v.today > 0).sort((a, b) => b.today - a.today || place.get(a.id) - place.get(b.id));
 
-    const rankedIndividuals = allVolunteers.map((v, idx) => {
-      const pts = Number(v.merit_points ?? 0);
+    const topTeams = (list, points) => {
+      const totals = new Map();
+      for (const v of list) {
+        const teamName = v.team || 'กองรักษาบรรยากาศ';
+        const entry = totals.get(teamName) ?? { teamName, totalMerit: 0, memberCount: 0 };
+        entry.totalMerit += v[points];
+        entry.memberCount += 1;
+        totals.set(teamName, entry);
+      }
+      return [...totals.values()]
+        .sort((a, b) => b.totalMerit - a.totalMerit)
+        .slice(0, 5)
+        .map((d, idx) => ({ position: idx + 1, ...d }));
+    };
+    const topDepartments = topTeams(ranked, 'merit');
+    const dailyDepartments = topTeams(dailyRanked, 'today');
+
+    let dailyTop = null;
+    const teamToday = new Map();
+    for (const v of people) if (v.today !== undefined) teamToday.set(v.team, (teamToday.get(v.team) ?? 0) + v.today);
+    for (const [teamName, todayPoints] of teamToday) {
+      if (!dailyTop || todayPoints > dailyTop.todayPoints || (todayPoints === dailyTop.todayPoints && teamName < dailyTop.teamName)) {
+        dailyTop = { teamName, todayPoints };
+      }
+    }
+    if (!dailyTop && topDepartments[0]) dailyTop = { teamName: topDepartments[0].teamName, todayPoints: 0 };
+
+    // ชื่อกับรูปอ่านเฉพาะคนที่จะแสดงจริง (ไม่เกิน 21 คน)
+    const meIndex = volunteerId ? ranked.findIndex((v) => v.id === volunteerId) : -1;
+    const meDailyIndex = volunteerId ? dailyRanked.findIndex((v) => v.id === volunteerId) : -1;
+    const shown = [...new Set([...ranked.slice(0, 10), ...dailyRanked.slice(0, 10), ...ranked.slice(meIndex, meIndex + 1)].map((v) => v.id))];
+    const { results: faces } = shown.length
+      ? await db
+          .prepare(
+            `SELECT id, display_name, avatar_emoji, avatar_url, ${imageCols('custom_avatar_url', 'pic')}
+             FROM volunteers WHERE id IN (${shown.map(() => '?').join(', ')})`,
+          )
+          .bind(...shown)
+          .all()
+      : { results: [] };
+    const faceById = new Map(faces.map((f) => [f.id, f]));
+    const card = (points) => (v, idx) => {
+      const face = faceById.get(v.id) ?? {};
       return {
         position: idx + 1,
         id: v.id,
-        displayName: v.display_name,
-        teamName: v.team_name,
-        avatarEmoji: v.avatar_emoji,
-        avatarUrl: resolveAvatarUrl(v),
-        meritPoints: pts,
-        rank: computeRank(pts),
-        isDemo: v.registration_source === 'demo_seed',
+        displayName: face.display_name,
+        teamName: v.team,
+        avatarEmoji: face.avatar_emoji,
+        avatarUrl: avatarSrc(v.id, ownImage(face, 'pic', `/api/img/avatar/${encodeURIComponent(v.id)}`), face.avatar_url),
+        meritPoints: v[points],
+        rank: computeRank(v.merit),
       };
-    });
-
-    // Department ranking counts real RBK departments only: demo accounts
-    // (registration_source = demo_seed, e.g. "ทีมปทุมธานี 1") stay out of it.
-    const deptTotals = new Map();
-    for (const v of rankedIndividuals) {
-      if (v.isDemo) continue;
-      const key = v.teamName || 'กองรักษาบรรยากาศ';
-      const entry = deptTotals.get(key) ?? { teamName: key, totalMerit: 0, memberCount: 0 };
-      entry.totalMerit += v.meritPoints;
-      entry.memberCount += 1;
-      deptTotals.set(key, entry);
-    }
-
-    const topDepartments = [...deptTotals.values()]
-      .sort((a, b) => b.totalMerit - a.totalMerit)
-      .slice(0, 5)
-      .map((d, idx) => ({
-        position: idx + 1,
-        ...d,
-      }));
-
-    // Daily view: same people, ranked by points earned today only (rank emblem still from the total).
-    const todayById = new Map(todayRows.map((r) => [r.volunteer_id, Number(r.today_points ?? 0)]));
-    const dailyRanked = rankedIndividuals
-      .filter((v) => (todayById.get(v.id) ?? 0) > 0)
-      .map((v) => ({ ...v, meritPoints: todayById.get(v.id) ?? 0 }))
-      .sort((a, b) => b.meritPoints - a.meritPoints || a.position - b.position)
-      .map((v, idx) => ({ ...v, position: idx + 1 }));
-
-    const dailyDeptTotals = new Map();
-    for (const v of dailyRanked) {
-      if (v.isDemo) continue;
-      const key = v.teamName || 'กองรักษาบรรยากาศ';
-      const entry = dailyDeptTotals.get(key) ?? { teamName: key, totalMerit: 0, memberCount: 0 };
-      entry.totalMerit += v.meritPoints;
-      entry.memberCount += 1;
-      dailyDeptTotals.set(key, entry);
-    }
-    const dailyDepartments = [...dailyDeptTotals.values()]
-      .sort((a, b) => b.totalMerit - a.totalMerit)
-      .slice(0, 5)
-      .map((d, idx) => ({ position: idx + 1, ...d }));
-
-    const stripDemo = (v) => {
-      if (!v) return null;
-      const { isDemo: _isDemo, ...rest } = v;
-      return rest;
     };
-
-    const dailyTop = dailyDeptRows[0]
-      ? { teamName: dailyDeptRows[0].team_name, todayPoints: Number(dailyDeptRows[0].today_points ?? 0) }
-      : topDepartments[0]
-        ? { teamName: topDepartments[0].teamName, todayPoints: 0 }
-        : null;
+    const total = card('merit');
+    const daily = card('today');
 
     const unlockedDays = stops.filter((s) => !s.unlock_date || todayDate >= s.unlock_date);
     const currentDay = unlockedDays.length > 0 ? Number(unlockedDays[unlockedDays.length - 1].day_number) : 1;
@@ -1558,250 +1542,12 @@ export function createApp(getDb, options = {}) {
       currentDay,
       totalDays: stops.length || TOTAL_TRIP_DAYS,
       dailyTopDepartment: dailyTop,
-      topIndividuals: rankedIndividuals.slice(0, 10).map(({ isDemo: _isDemo, ...v }) => v),
+      topIndividuals: ranked.slice(0, 10).map(total),
       topDepartments,
-      dailyIndividuals: dailyRanked.slice(0, 10).map(stripDemo),
+      dailyIndividuals: dailyRanked.slice(0, 10).map(daily),
       dailyDepartments,
-      currentUserDaily: volunteerId ? stripDemo(dailyRanked.find((v) => v.id === volunteerId)) : null,
-      currentUser: (() => {
-        const me = volunteerId ? rankedIndividuals.find((v) => v.id === volunteerId) : null;
-        if (!me) return null;
-        const { isDemo: _isDemo, ...rest } = me;
-        return rest;
-      })(),
-    });
-  });
-
-  app.get('/api/admin/summary', async (c) => {
-    const db = getDb(c);
-    const todayDate = getTodayDate();
-    const [coop, { results: volunteers }, { results: stops }, { results: tracks }, dirRow, refRow, miniRow] =
-      await Promise.all([
-        computeTeamCoopSummary(db),
-        db
-          .prepare(
-            `SELECT v.id, v.display_name, v.team_name, v.avatar_emoji, v.avatar_url, v.custom_avatar_url,
-                    v.member_code, v.member_level, v.registration_source, v.created_at,
-                    (SELECT COUNT(*) FROM daily_checkins dc WHERE dc.volunteer_id = v.id) AS days_count,
-                    (SELECT COUNT(*) FROM mission_completions mc WHERE mc.volunteer_id = v.id)
-                    + (SELECT COUNT(*) FROM daily_mission_completions dmc WHERE dmc.volunteer_id = v.id) AS missions_count,
-                    ${VOLUNTEER_MERIT_SQL} AS merit_points
-             FROM volunteers v
-             ORDER BY merit_points DESC, v.created_at ASC`,
-          )
-          .all(),
-        db
-          .prepare(
-            'SELECT id, day_number, title, landmark_name, qr_code_token, daily_code, unlock_date, merit_points FROM route_stops ORDER BY day_number ASC',
-          )
-          .all(),
-        db.prepare('SELECT id, slug, title FROM mission_tracks ORDER BY sort_order ASC').all(),
-        db.prepare('SELECT COUNT(*) AS cnt FROM member_directory').first(),
-        db
-          .prepare(
-            `SELECT COUNT(*) AS total,
-                    SUM(CASE WHEN status = 'rewarded' THEN 1 ELSE 0 END) AS rewarded
-             FROM referrals`,
-          )
-          .first()
-          .catch(() => null),
-        db
-          .prepare(
-            `SELECT COUNT(*) AS players,
-                    COALESCE(MAX(best_score), 0) AS top_score
-             FROM minigame_scores
-             WHERE play_date = ?`,
-          )
-          .bind(todayDate)
-          .first()
-          .catch(() => null),
-      ]);
-
-    const mapped = volunteers.map((v) => ({
-      id: v.id,
-      displayName: v.display_name,
-      teamName: v.team_name,
-      avatarEmoji: v.avatar_emoji,
-      avatarUrl: resolveAvatarUrl(v),
-      memberCode: v.member_code || '',
-      memberLevel: v.member_level || 'อาสาสมัคร',
-      registrationSource: v.registration_source || 'self_registered',
-      daysCount: Number(v.days_count),
-      missionsCount: Number(v.missions_count),
-      meritPoints: Number(v.merit_points),
-      rankTitle: computeRank(Number(v.merit_points)).title,
-    }));
-
-    const sourceCounts = {
-      vpeaceVerified: mapped.filter((v) => v.registrationSource === 'vpeace_verified').length,
-      selfRegistered: mapped.filter((v) => v.registrationSource === 'self_registered').length,
-      demoSeed: mapped.filter((v) => v.registrationSource === 'demo_seed').length,
-    };
-
-    return c.json({
-      coop,
-      directoryCount: Number(dirRow?.cnt ?? 0),
-      sourceCounts,
-      referralStats: {
-        total: Number(refRow?.total ?? 0),
-        rewarded: Number(refRow?.rewarded ?? 0),
-      },
-      minigameToday: {
-        players: Number(miniRow?.players ?? 0),
-        topScore: Number(miniRow?.top_score ?? 0),
-      },
-      volunteers: mapped,
-      stops,
-      tracks,
-    });
-  });
-
-  app.post('/api/admin/volunteers/:id/link-vpeace', async (c) => {
-    const db = getDb(c);
-    const volunteerId = c.req.param('id');
-    const body = await c.req.json();
-    const memberCode = String(body.memberCode ?? '').trim().replace(/^#/, '');
-
-    if (!memberCode) {
-      return c.json({ error: 'กรุณาระบุรหัสสมาชิก V-PEACE' }, 400);
-    }
-
-    const dirRecord = await db
-      .prepare('SELECT * FROM member_directory WHERE member_code = ?')
-      .bind(memberCode)
-      .first();
-
-    if (!dirRecord) {
-      return c.json({ error: `ไม่พบรหัสสมาชิก #${memberCode} ในฐานข้อมูล V-PEACE เดิม` }, 404);
-    }
-
-    await db
-      .prepare(
-        `UPDATE volunteers
-         SET display_name = ?, team_name = ?, member_code = ?, member_level = ?,
-             avatar_url = ?, registration_source = 'vpeace_verified'
-         WHERE id = ?`,
-      )
-      .bind(
-        dirRecord.full_name,
-        dirRecord.department || 'กองรักษาบรรยากาศ',
-        dirRecord.member_code,
-        dirRecord.level || 'อาสาสมัคร',
-        toAvatarUrl(dirRecord.photo_path || ''),
-        volunteerId,
-      )
-      .run();
-
-    await logAdminAction(c, 'volunteer.link_vpeace', `${volunteerId} -> #${dirRecord.member_code}`);
-    return c.json({ ok: true, memberCode: dirRecord.member_code, fullName: dirRecord.full_name });
-  });
-
-  app.post('/api/admin/missions', async (c) => {
-    const db = getDb(c);
-    const body = await c.req.json();
-    const trackId = Number(body.trackId);
-    const title = String(body.title ?? '').trim();
-    const description = String(body.description ?? '').trim();
-    const guidanceTip = String(body.guidanceTip ?? 'ตั้งใจทำด้วยรอยยิ้มและใจที่ผ่องใส').trim();
-    const meritPoints = Math.max(10, Math.min(500, Number(body.meritPoints ?? 80)));
-    const isBoss = body.isBoss ? 1 : 0;
-
-    if (!Number.isFinite(trackId) || !title || !description) {
-      return c.json({ error: 'กรุณากรอกสายทักษะ ชื่อภารกิจ และรายละเอียดให้ครบ' }, 400);
-    }
-
-    const maxRow = await db
-      .prepare('SELECT COALESCE(MAX(level_order), 0) AS max_order FROM missions WHERE track_id = ?')
-      .bind(trackId)
-      .first();
-
-    const nextOrder = Number(maxRow?.max_order ?? 0) + 1;
-    const result = await db
-      .prepare(
-        `INSERT INTO missions (track_id, level_order, title, description, guidance_tip, merit_points, is_boss)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(trackId, nextOrder, title, description, guidanceTip, meritPoints, isBoss)
-      .run();
-
-    await logAdminAction(c, 'mission.create', `${title} (track ${trackId})`);
-    return c.json({ ok: true, missionId: result.meta.last_row_id, levelOrder: nextOrder }, 201);
-  });
-
-  app.get('/api/admin/export.csv', async (c) => {
-    const db = getDb(c);
-    const sourceFilter = String(c.req.query('source') ?? 'all').trim();
-    const allowedSources = ['vpeace_verified', 'self_registered', 'demo_seed'];
-    const hasFilter = allowedSources.includes(sourceFilter);
-
-    const sql = `
-      SELECT v.display_name, v.first_name, v.last_name, v.nickname,
-             v.team_name, v.member_code, v.member_level, v.registration_source,
-             (SELECT COUNT(*) FROM daily_checkins dc WHERE dc.volunteer_id = v.id) AS days_count,
-             (SELECT COUNT(*) FROM mission_completions mc WHERE mc.volunteer_id = v.id)
-             + (SELECT COUNT(*) FROM daily_mission_completions dmc WHERE dmc.volunteer_id = v.id) AS missions_count,
-             ${VOLUNTEER_MERIT_SQL} AS merit_points
-      FROM volunteers v
-      ${hasFilter ? 'WHERE v.registration_source = ?' : ''}
-      ORDER BY v.registration_source ASC, merit_points DESC
-    `;
-
-    const stmt = db.prepare(sql);
-    const { results } = hasFilter ? await stmt.bind(sourceFilter).all() : await stmt.all();
-
-    const sourceLabelMap = {
-      vpeace_verified: 'ระบบ V-PEACE เดิม (ยืนยันแล้ว)',
-      self_registered: 'ลงทะเบียนใหม่ (รอนำเข้า V-PEACE)',
-      demo_seed: 'ข้อมูลตัวอย่าง',
-    };
-
-    const header = [
-      'รหัสสมาชิก V-PEACE',
-      'สถานะฐานข้อมูล',
-      'ชื่อจริง',
-      'นามสกุล/ฉายา',
-      'ชื่อเล่น',
-      'ชื่อเต็มแสดงผล',
-      'แผนก',
-      'ระดับ',
-      'จำนวนจุดเช็กอิน',
-      'จำนวนภารกิจที่ผ่าน',
-      'ดวงบุญรวม',
-      'ยศอาสา',
-    ];
-    const lines = [header.map(escapeCsvCell).join(',')];
-
-    for (const row of results) {
-      const pts = Number(row.merit_points);
-      const srcLabel = sourceLabelMap[row.registration_source] || 'ลงทะเบียนใหม่ (รอนำเข้า V-PEACE)';
-      lines.push(
-        [
-          row.member_code ? `#${row.member_code}` : '(ยังไม่มีรหัส)',
-          srcLabel,
-          row.first_name || '',
-          row.last_name || '',
-          row.nickname || '',
-          row.display_name,
-          row.team_name,
-          row.member_level || 'อาสาสมัคร',
-          row.days_count,
-          row.missions_count,
-          pts,
-          computeRank(pts).title,
-        ]
-          .map(escapeCsvCell)
-          .join(','),
-      );
-    }
-
-    const fileSuffix = hasFilter ? `-${sourceFilter}` : '';
-    const csvWithBom = `\uFEFF${lines.join('\r\n')}`;
-    await logAdminAction(c, 'export.csv', `${sourceFilter} (${results.length} แถว)`);
-    return new Response(csvWithBom, {
-      headers: {
-        'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="dhammayatra-volunteers${fileSuffix}.csv"`,
-      },
+      currentUserDaily: meDailyIndex >= 0 ? daily(dailyRanked[meDailyIndex], meDailyIndex) : null,
+      currentUser: meIndex >= 0 ? total(ranked[meIndex], meIndex) : null,
     });
   });
 
@@ -1812,7 +1558,7 @@ export function createApp(getDb, options = {}) {
   async function findMentionedVolunteers(db, text, excludeVolunteerId) {
     if (!text || !text.includes('@')) return [];
     const { results: allVols } = await db
-      .prepare('SELECT id, display_name, nickname FROM volunteers')
+      .prepare("SELECT id, display_name, nickname FROM volunteers WHERE disabled_at IS NULL AND registration_source <> 'demo_seed'")
       .all();
     const matched = new Map();
     const lowerText = text.toLowerCase();
@@ -1832,7 +1578,7 @@ export function createApp(getDb, options = {}) {
   async function countTodayJoyRewards(db, volunteerId, todayDate) {
     const row = await db
       .prepare(
-        "SELECT COUNT(*) AS cnt FROM joy_reward_events WHERE volunteer_id = ? AND reward_date = ? AND event_key NOT LIKE 'streak:%' AND event_key NOT LIKE 'minigame:%' AND event_key NOT LIKE 'ref_out:%' AND event_key NOT LIKE 'ref_in:%'",
+        "SELECT COUNT(*) AS cnt FROM joy_reward_events WHERE volunteer_id = ? AND reward_date = ? AND event_key NOT LIKE 'streak:%' AND event_key NOT LIKE 'minigame:%' AND event_key NOT LIKE 'court:%' AND event_key NOT LIKE 'ref_out:%' AND event_key NOT LIKE 'ref_in:%'",
       )
       .bind(volunteerId, todayDate)
       .first();
@@ -1879,6 +1625,7 @@ export function createApp(getDb, options = {}) {
                     v.display_name, v.avatar_emoji, v.avatar_url, v.custom_avatar_url, v.team_name
              FROM joy_posts p
              JOIN volunteers v ON v.id = p.volunteer_id
+             WHERE p.hidden_at IS NULL AND v.disabled_at IS NULL AND v.registration_source <> 'demo_seed'
              ORDER BY p.created_at DESC, p.id DESC
              LIMIT 60`,
           )
@@ -1890,11 +1637,12 @@ export function createApp(getDb, options = {}) {
                     v.display_name, v.avatar_emoji, v.avatar_url, v.custom_avatar_url, v.team_name
              FROM joy_replies r
              JOIN volunteers v ON v.id = r.volunteer_id
+             WHERE r.hidden_at IS NULL AND v.disabled_at IS NULL AND v.registration_source <> 'demo_seed'
              ORDER BY r.created_at ASC, r.id ASC`,
           )
           .all(),
         db
-          .prepare('SELECT id, display_name, team_name, avatar_emoji FROM volunteers ORDER BY created_at ASC LIMIT 40')
+          .prepare(`SELECT id, display_name, team_name, avatar_emoji FROM volunteers WHERE id NOT IN ${LEFT_OUT} ORDER BY created_at ASC LIMIT 40`)
           .all(),
       ]);
 
@@ -1992,7 +1740,7 @@ export function createApp(getDb, options = {}) {
           countTodayJoyRewards(db, volunteerId, todayDate),
           db
             .prepare(
-              'SELECT COUNT(*) AS cnt FROM joy_notifications WHERE recipient_volunteer_id = ? AND is_read = 0',
+              `SELECT COUNT(*) AS cnt FROM joy_notifications n WHERE n.recipient_volunteer_id = ? AND n.is_read = 0 AND ${NOTE_VISIBLE_SQL}`,
             )
             .bind(volunteerId)
             .first(),
@@ -2100,6 +1848,9 @@ export function createApp(getDb, options = {}) {
       return c.json({ error: 'ข้อมูลไม่ถูกต้อง' }, 400);
     }
 
+    if (!(await db.prepare('SELECT 1 AS ok FROM joy_posts WHERE id = ? AND hidden_at IS NULL').bind(postId).first())) {
+      return c.json({ error: 'ไม่พบโพสต์นี้' }, 404);
+    }
     const existing = await db
       .prepare(
         'SELECT 1 AS ok FROM joy_reactions WHERE post_id = ? AND volunteer_id = ? AND reaction_key = ?',
@@ -2153,7 +1904,7 @@ export function createApp(getDb, options = {}) {
 
     const [author, post] = await Promise.all([
       db.prepare('SELECT id, display_name FROM volunteers WHERE id = ?').bind(volunteerId).first(),
-      db.prepare('SELECT id, volunteer_id FROM joy_posts WHERE id = ?').bind(postId).first(),
+      db.prepare('SELECT id, volunteer_id FROM joy_posts WHERE id = ? AND hidden_at IS NULL').bind(postId).first(),
     ]);
     if (!author || !post) {
       return c.json({ error: 'ไม่พบโพสต์หรือข้อมูลอาสาสมัคร' }, 404);
@@ -2216,8 +1967,8 @@ export function createApp(getDb, options = {}) {
     const { results } = await db
       .prepare(
         `SELECT id, post_id, actor_name, kind, preview_text, is_read, created_at
-         FROM joy_notifications
-         WHERE recipient_volunteer_id = ?
+         FROM joy_notifications n
+         WHERE recipient_volunteer_id = ? AND ${NOTE_VISIBLE_SQL}
          ORDER BY created_at DESC, id DESC
          LIMIT 25`,
       )
@@ -2262,118 +2013,6 @@ export function createApp(getDb, options = {}) {
     return c.json({ ok: true });
   });
 
-  // === ADMIN JOY BOARD MODERATION ===
-  app.get('/api/admin/joy-board', async (c) => {
-    const db = getDb(c);
-    const [{ results: rawPosts }, { results: rawReplies }, { results: rawReactions }] =
-      await Promise.all([
-        db
-          .prepare(
-            `SELECT p.id, p.volunteer_id, p.activity_title, p.content, p.image_url, p.created_at,
-                    v.display_name, v.avatar_emoji, v.avatar_url, v.custom_avatar_url, v.team_name
-             FROM joy_posts p
-             JOIN volunteers v ON v.id = p.volunteer_id
-             ORDER BY p.created_at DESC, p.id DESC
-             LIMIT 100`,
-          )
-          .all(),
-        db
-          .prepare(
-            `SELECT r.id, r.post_id, r.volunteer_id, r.content, r.created_at,
-                    v.display_name, v.team_name
-             FROM joy_replies r
-             JOIN volunteers v ON v.id = r.volunteer_id
-             ORDER BY r.created_at ASC, r.id ASC`,
-          )
-          .all(),
-        db.prepare('SELECT post_id, COUNT(*) AS cnt FROM joy_reactions GROUP BY post_id').all(),
-      ]);
-
-    const reactCountMap = new Map();
-    let totalReactions = 0;
-    for (const r of rawReactions) {
-      const cnt = Number(r.cnt ?? 0);
-      reactCountMap.set(Number(r.post_id), cnt);
-      totalReactions += cnt;
-    }
-
-    const repliesByPost = new Map();
-    for (const r of rawReplies) {
-      const pid = Number(r.post_id);
-      if (!repliesByPost.has(pid)) repliesByPost.set(pid, []);
-      repliesByPost.get(pid).push({
-        id: Number(r.id),
-        postId: pid,
-        volunteerId: r.volunteer_id,
-        displayName: r.display_name,
-        teamName: r.team_name,
-        content: r.content,
-        createdAt: r.created_at,
-      });
-    }
-
-    const posts = rawPosts.map((p) => {
-      const pid = Number(p.id);
-      const replies = repliesByPost.get(pid) ?? [];
-      return {
-        id: pid,
-        volunteerId: p.volunteer_id,
-        displayName: p.display_name,
-        teamName: p.team_name,
-        avatarEmoji: p.avatar_emoji,
-        avatarUrl: resolveAvatarUrl(p),
-        activityTitle: p.activity_title || '',
-        content: p.content,
-        imageUrl: joyImageSrc(p.id, p.image_url),
-        createdAt: p.created_at,
-        reactionCount: reactCountMap.get(pid) ?? 0,
-        replies,
-      };
-    });
-
-    return c.json({
-      stats: {
-        totalPosts: posts.length,
-        totalReplies: rawReplies.length,
-        totalReactions,
-      },
-      posts,
-    });
-  });
-
-  app.delete('/api/admin/joy-board/posts/:id', async (c) => {
-    const db = getDb(c);
-    const postId = Number(c.req.param('id'));
-    if (!Number.isFinite(postId)) {
-      return c.json({ error: 'รหัสโพสต์ไม่ถูกต้อง' }, 400);
-    }
-    const existing = await db.prepare('SELECT id FROM joy_posts WHERE id = ?').bind(postId).first();
-    if (!existing) {
-      return c.json({ error: 'ไม่พบโพสต์ที่ต้องการลบ' }, 404);
-    }
-    await db.prepare('DELETE FROM joy_posts WHERE id = ?').bind(postId).run();
-    await logAdminAction(c, 'joy_post.delete', `post ${postId}`);
-    return c.json({ ok: true });
-  });
-
-  app.delete('/api/admin/joy-board/replies/:id', async (c) => {
-    const db = getDb(c);
-    const replyId = Number(c.req.param('id'));
-    if (!Number.isFinite(replyId)) {
-      return c.json({ error: 'รหัสคำตอบไม่ถูกต้อง' }, 400);
-    }
-    const existing = await db
-      .prepare('SELECT id FROM joy_replies WHERE id = ?')
-      .bind(replyId)
-      .first();
-    if (!existing) {
-      return c.json({ error: 'ไม่พบคำตอบที่ต้องการลบ' }, 404);
-    }
-    await db.prepare('DELETE FROM joy_replies WHERE id = ?').bind(replyId).run();
-    await logAdminAction(c, 'joy_reply.delete', `reply ${replyId}`);
-    return c.json({ ok: true });
-  });
-
   // === DAILY MINI-GAME REWARD (+20⭐ once per day, idempotent) + DAILY HIGH SCORES ===
   async function loadMinigameLeaderboard(db, todayDate, volunteerId = '') {
     const topRows = await db
@@ -2382,7 +2021,7 @@ export function createApp(getDb, options = {}) {
                 v.display_name, v.avatar_emoji, v.avatar_url, v.custom_avatar_url
          FROM minigame_scores m
          JOIN volunteers v ON v.id = m.volunteer_id
-         WHERE m.play_date = ?
+         WHERE m.play_date = ? AND m.volunteer_id NOT IN ${LEFT_OUT}
          ORDER BY m.best_score DESC, m.max_combo DESC, m.updated_at ASC
          LIMIT 5`,
       )
@@ -2446,13 +2085,17 @@ export function createApp(getDb, options = {}) {
       return c.json({ error: 'ไม่พบข้อมูลอาสาสมัคร' }, 404);
     }
 
-    const score = Math.max(0, Math.min(999, Math.floor(Number(body.score) || 0)));
-    const maxCombo = Math.max(0, Math.min(999, Math.floor(Number(body.maxCombo) || 0)));
     const todayDate = getTodayDate();
+    const score = Math.max(0, Math.floor(Number(body.score) || 0));
+    if (score > minigameScoreCap(todayDate)) {
+      return c.json({ error: 'คะแนนนี้สูงเกินกว่าที่ทำได้ในหนึ่งรอบ จึงบันทึกไม่ได้' }, 422);
+    }
+    // ทุกครั้งที่แตะได้อย่างน้อย 1 แต้ม คอมโบจึงไม่มีทางเกินคะแนน
+    const maxCombo = Math.max(0, Math.min(score, Math.floor(Number(body.maxCombo) || 0)));
 
     const prevLeaderRow = await db
       .prepare(
-        'SELECT MAX(best_score) AS top_score FROM minigame_scores WHERE play_date = ?',
+        `SELECT MAX(best_score) AS top_score FROM minigame_scores WHERE play_date = ? AND volunteer_id NOT IN ${LEFT_OUT}`,
       )
       .bind(todayDate)
       .first();
@@ -2487,28 +2130,47 @@ export function createApp(getDb, options = {}) {
         .run();
     }
 
+    // รอบที่ไม่ได้แตะเลย (0 คะแนน) ไม่ได้โบนัสและไม่ใช้สิทธิ์ของวันนั้น
     const eventKey = `minigame:${todayDate}`;
-    const res = await db
-      .prepare(
-        `INSERT OR IGNORE INTO joy_reward_events (volunteer_id, event_key, points, reward_date)
-         VALUES (?, ?, 20, ?)`,
-      )
-      .bind(volunteerId, eventKey, todayDate)
-      .run();
-
-    const earnedPoints = Number(res.meta?.changes ?? 0) > 0 ? 20 : 0;
+    let earnedPoints = 0;
+    let alreadyClaimed = false;
+    if (score > 0) {
+      const res = await db
+        .prepare(
+          `INSERT OR IGNORE INTO joy_reward_events (volunteer_id, event_key, points, reward_date)
+           VALUES (?, ?, 20, ?)`,
+        )
+        .bind(volunteerId, eventKey, todayDate)
+        .run();
+      earnedPoints = Number(res.meta?.changes ?? 0) > 0 ? 20 : 0;
+      alreadyClaimed = earnedPoints === 0;
+    } else {
+      alreadyClaimed = Boolean(
+        await db
+          .prepare('SELECT id FROM joy_reward_events WHERE volunteer_id = ? AND event_key = ?')
+          .bind(volunteerId, eventKey)
+          .first(),
+      );
+    }
     const totalMerit = await computeVolunteerMerit(db, volunteerId);
     const board = await loadMinigameLeaderboard(db, todayDate, volunteerId);
     return c.json({
       ok: true,
       earnedPoints,
-      alreadyClaimed: earnedPoints === 0,
+      alreadyClaimed,
       rank: computeRank(totalMerit),
       isNewDailyBest,
       isNewGlobalDailyBest,
       ...board,
     });
   });
+
+  registerCourtRoutes(app, { getDb, getTodayDate, gameLab: isGameLabOn, computeVolunteerMerit });
+  registerCourtShareRoutes(app, { getDb, getTodayDate, gameLab: isGameLabOn });
+  registerFeedbackRoutes(app, { getDb, getTodayDate, logAdminAction });
+
+  // ท้ายสุดเสมอ: ที่อยู่ที่ไม่มีจริงตอบเป็น JSON (ของ /api/admin ผ่านด่านรหัสมาแล้ว)
+  app.all('/api/*', (c) => c.json({ error: 'ไม่พบสิ่งที่ขอ ลองเปิดแอปใหม่อีกครั้ง' }, 404));
 
   return app;
 }

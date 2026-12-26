@@ -51,7 +51,7 @@ export function BuddyInviteCard({ buddyDuo, referral, volunteer, onCheer }: Budd
               )}
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1 text-[11px] font-extrabold text-[#2B3BBA]">
+              <div className="flex items-center gap-1 text-[0.75rem] font-extrabold text-[#2B3BBA]">
                 <HeartHandshake className="w-3.5 h-3.5 text-[#E42422] shrink-0" />
                 <span className="truncate">คู่หูสายบุญ · {buddyDuo.teamName}</span>
               </div>
@@ -71,12 +71,12 @@ export function BuddyInviteCard({ buddyDuo, referral, volunteer, onCheer }: Budd
                           avatarUrl={tm.avatarUrl}
                           avatarEmoji={tm.avatarEmoji}
                           name={tm.displayName}
-                          sizeClass="w-5 h-5 text-[10px]"
+                          sizeClass="w-5 h-5 text-[0.75rem]"
                         />
                       </div>
                     ))}
                   </div>
-                  <span className="text-[10px] font-semibold text-[#64748B] truncate">
+                  <span className="text-[0.75rem] font-semibold text-[#64748B] truncate">
                     {buddyDuo.totalTeamMembers} ท่านในทีม
                   </span>
                 </div>
@@ -141,23 +141,23 @@ export function BuddyInviteCard({ buddyDuo, referral, volunteer, onCheer }: Budd
 
               <div className="rounded-2xl bg-gradient-to-r from-[#ECFDF5] via-[#FFFBEB] to-[#F0F9FF] border border-emerald-300 p-3 flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-bold text-emerald-900">ชวนสำเร็จแล้ว</div>
+                  <div className="text-[0.75rem] font-bold text-emerald-900">ชวนสำเร็จแล้ว</div>
                   <div className="font-num text-base font-extrabold text-[#059669]">
                     {rewarded} / {maxRewarded} ท่าน
                   </div>
                   {pending > 0 && (
-                    <div className="text-[10px] font-semibold text-amber-700">
+                    <div className="text-[0.75rem] font-semibold text-amber-700">
                       รอเพื่อนเช็กอินครั้งแรก {pending} ท่าน
                     </div>
                   )}
                 </div>
-                <div className="text-right text-[11px] font-extrabold text-[#172033] leading-snug">
+                <div className="text-right text-[0.75rem] font-extrabold text-[#172033] leading-snug">
                   <div className="text-[#059669]">คุณได้ +30<MeritStar /></div>
                   <div className="text-[#2B3BBA]">เพื่อนได้ +20<MeritStar /></div>
                 </div>
               </div>
 
-              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-mono text-[#334155] break-all select-all">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[0.75rem] font-mono text-[#334155] break-all select-all">
                 {shareUrl}
               </div>
 

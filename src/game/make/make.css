@@ -1,0 +1,221 @@
+/* จัดลานให้เพื่อน: สีจากโทเคนใน court.css และ :root เท่านั้น แถบ ปุ่ม และแผ่นล่างใช้คลาส cs-* ของหน้าเล่น */
+
+/* ---- ช่องในหน้าลานแสง (ปิดอยู่ไม่เกินราว 150px ที่จอ 390) ---- */
+.mk-section { margin-top: 0.75rem; }
+.mk-section h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; line-height: 1.3; }
+.mk-section > p { font-size: 1rem; line-height: 1.45; color: var(--court-ink-soft); text-wrap: balance; }
+.mk-doors { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.375rem; }
+.mk-doors button {
+  flex: 1 1 8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.375rem 0.75rem;
+  border: 1.5px solid var(--court-flame-soft);
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--court-flame-soft);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+.mk-doors button:hover { background: var(--court-surface-high); }
+.mk-doors button:active { transform: translateY(2px); background: var(--court-line); }
+.mk-doors button:focus-visible, .mk-layer button:focus-visible { outline: 3px solid var(--court-spark); outline-offset: 2px; }
+.mk-count { min-width: 1.5rem; padding-inline: 0.375rem; border-radius: 999px; background: var(--court-friend); color: var(--court-ground); font-family: var(--font-num); font-weight: 800; line-height: 1.5; }
+
+/* ลานที่คุณให้ไป: ภาพย่อสองลานล่าสุดกับข่าวหนึ่งบรรทัด */
+.mk-gave { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 98px; margin-top: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 16px; border: 1.5px solid var(--court-line); background: color-mix(in srgb, var(--court-ground) 45%, transparent); text-align: left; cursor: pointer; transition: border-color 140ms, transform 100ms; }
+.mk-gave:hover { border-color: var(--court-flame-soft); }
+.mk-gave:active { transform: translateY(2px); }
+.mk-gave:focus-visible { outline: 3px solid var(--court-spark); outline-offset: 2px; }
+.mk-gave > .court-board { flex: none; margin: 5px 5px 13px; }
+.mk-gave > span:not(.court-board) { min-width: 0; font-size: 1rem; line-height: 1.4; color: var(--court-ink-soft); }
+.mk-gave b { display: block; font-family: var(--font-display); font-weight: 700; color: var(--court-ink); }
+.mk-gave[data-line] { justify-content: space-between; min-height: max(56px, 3.5rem); margin-top: 0.75rem; padding: 0.375rem 1rem; }
+.mk-gave > svg { flex: none; width: 1.25rem; color: var(--court-friend); }
+.mk-gave[data-new] { border-color: var(--court-friend); }
+.mk-gave[data-new] b + span { font-weight: 700; color: var(--court-friend); }
+
+/* ---- ชั้นเต็มจอ ---- */
+.mk-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.35;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.mk-layer button { font-family: var(--font-display); cursor: pointer; }
+.mk-layer button:disabled { cursor: default; }
+.mk-layer .cs-head { flex: none; }
+.mk-play { flex: 1; min-height: 0; display: grid; grid-template: 'head' auto 'goals' auto 'petals' auto 'board' minmax(0, 1fr) 'message' auto 'tools' auto / minmax(0, 1fr); outline: none; }
+.mk-used { font-weight: 700; color: var(--court-ink-soft); }
+.mk-skip { justify-self: end; min-width: 48px; min-height: 48px; padding-inline: 0.25rem; border-radius: 14px; font-size: 1rem; font-weight: 700; color: var(--court-ink-soft); }
+.mk-skip:hover { background: var(--court-surface-high); }
+.mk-skip:active { transform: translateY(1px); }
+
+/* ---- โต๊ะจัดลาน ---- */
+.mk-edit { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mk-edit > .cs-message { flex: none; min-height: 3.25rem; margin-block: 2px 4px; }
+.mk-area { flex: 1; min-height: 0; display: grid; place-items: center; }
+.court-board.mk-grid {
+  display: grid;
+  grid-template-columns: repeat(5, var(--c));
+  grid-auto-rows: var(--c);
+  flex: none;
+  width: calc(var(--c) * 5);
+  height: calc(var(--c) * 6);
+  margin-top: calc(var(--c) * 0.2);
+  border-radius: calc(var(--c) * 0.2);
+  background: var(--court-surface);
+  box-shadow: 0 0 0 5px var(--court-surface), 0 8px 0 5px var(--court-ground);
+  overflow: visible;
+}
+.mk-cell { --x: 0; --y: 0; position: relative; display: block; width: var(--c); height: var(--c); border-radius: calc(var(--c) * 0.16); touch-action: manipulation; }
+.mk-cell > *, .mk-tool-art > * { pointer-events: none; }
+.mk-cell:hover > .cb-tile { filter: brightness(1.12); }
+.mk-cell:active > .cb-tile { filter: brightness(1.3); }
+.mk-layer .mk-cell:focus-visible { outline-offset: -3px; z-index: 1; }
+.mk-cell[data-mark]::after { content: ''; position: absolute; inset: 2px; border-radius: inherit; border: 3px dashed var(--court-friend); pointer-events: none; }
+.mk-cell[data-mark='target']::after { border: 2px dashed color-mix(in srgb, var(--court-friend) 55%, transparent); }
+.mk-cell[data-mark='move']::after { border-style: solid; }
+.mk-cell[data-mark='trouble']::after { border: 3px solid var(--court-stop); }
+.mk-cell[data-mark='advice']::after { border: 3px solid var(--court-flame-soft); background: color-mix(in srgb, var(--court-flame) 34%, transparent); animation: mk-breathe 1.8s ease-in-out infinite; }
+@keyframes mk-breathe { 50% { opacity: 0.45; } }
+.mk-bear { position: absolute; left: 50%; bottom: 6%; width: auto; max-width: none; height: calc(var(--c) * 0.96); transform: translateX(-50%); }
+.mk-buddy { position: absolute; left: 4%; bottom: 4%; width: calc(var(--c) * 0.92); height: calc(var(--c) * 0.92); }
+.mk-buddy > span { position: absolute; inset: 0; background-size: 400% 100%; }
+.mk-glow { position: absolute; inset: 6%; border-radius: 24%; background: radial-gradient(closest-side, var(--court-flame), color-mix(in srgb, var(--court-flame) 45%, transparent)); opacity: 0.34; }
+.mk-glow[data-n='2'] { opacity: 0.58; }
+.mk-glow[data-n='3'] { opacity: 0.86; }
+.mk-flower { width: 1.75rem; height: 1.75rem; object-fit: contain; flex: none; }
+.mk-cell > .mk-flower { position: absolute; left: 14%; top: 14%; width: 72%; height: 72%; max-width: none; }
+.mk-lotus { fill: var(--court-lotus); stroke: color-mix(in srgb, var(--court-lotus) 55%, var(--court-ground)); stroke-width: 1.5; }
+.mk-lotus-back { fill: color-mix(in srgb, var(--court-lotus) 72%, var(--court-ink)); stroke: color-mix(in srgb, var(--court-lotus) 55%, var(--court-ground)); stroke-width: 1.5; }
+.mk-jasmine { fill: var(--court-ink); stroke: color-mix(in srgb, var(--court-ink) 55%, var(--court-ground)); stroke-width: 1.5; }
+.mk-jasmine-heart { fill: var(--court-flame-soft); }
+/* หมอกทั้งลาน: คนจัดต้องยังเห็นของ จึงเป็นม่านบาง */
+.court-board.mk-grid[data-veil]::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse 60% 22% at 30% 22%, color-mix(in srgb, var(--court-ink) 42%, transparent), transparent), radial-gradient(ellipse 60% 20% at 72% 52%, color-mix(in srgb, var(--court-ink) 38%, transparent), transparent), radial-gradient(ellipse 60% 20% at 34% 82%, color-mix(in srgb, var(--court-ink) 42%, transparent), transparent), color-mix(in srgb, var(--cb-fog) 34%, transparent); }
+.mk-bear[data-friend] { height: calc(var(--c) * 0.82); }
+
+.mk-tray { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 10px 8px; }
+.mk-tray[data-many] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.mk-tool { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 60px; padding: 4px 0; border-radius: 14px; border: 2px solid transparent; background: var(--court-surface); font-size: 0.9375rem; font-weight: 700; line-height: 1.2; white-space: nowrap; transition: background-color 140ms, transform 100ms; }
+.mk-tool:hover { background: var(--court-surface-high); }
+.mk-tool:active { transform: translateY(2px); }
+.mk-tool[aria-pressed='true'] { border-color: var(--court-flame-soft); background: var(--court-surface-high); color: var(--court-flame-soft); }
+.mk-tool .mk-tool-art, .mk-more .mk-tool-art { --c: 32px; --x: 0; --y: 0; position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; }
+/* โคมสูงกว่าช่อง จึงย่อให้พอดีปุ่ม */
+.mk-tool-art > .cb-lamp { --c: 26px; left: 3px; top: 5px; }
+.mk-tool-art > .cb-lamp[data-ch='D'] { --c: 22px; left: 5px; top: 9px; }
+.mk-tool-art svg { width: 26px; height: 26px; }
+.mk-tool-art :is(.cb-badge-plus, .cb-pier-mark) { display: none; }
+.mk-tool-art .cb-badge-table { font-size: 0.8125rem; width: 1.1rem; height: 1.1rem; margin-left: -0.55rem; }
+.mk-tool-art[data-what='veil'] { border-radius: 10px; background: var(--cb-fog); }
+.mk-tool-art .cb-svg { width: 100%; height: 100%; }
+
+.mk-actions { flex: none; display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; width: 100%; max-width: 480px; margin: 0 auto; padding: 0 10px 12px; }
+.mk-actions .cs-tool { min-height: 60px; }
+.mk-layer .cs-btn-gold:disabled { background: var(--court-surface); color: var(--court-ink-soft); box-shadow: none; }
+
+/* ของเพิ่มเติม */
+.mk-more ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; }
+.mk-more li button { display: flex; align-items: center; gap: 0.625rem; width: 100%; height: 100%; min-height: 60px; padding: 0.375rem 0.625rem; border-radius: 14px; border: 1.5px solid var(--court-line); background: var(--court-surface-high); text-align: left; transition: background-color 140ms, transform 100ms; }
+.mk-more li button:hover, .mk-more li button[aria-pressed='true'] { border-color: var(--court-flame-soft); }
+.mk-more li button:active { transform: translateY(2px); background: var(--court-line); }
+.mk-more li button > span:last-child { min-width: 0; font-size: 0.875rem; line-height: 1.3; color: var(--court-ink-soft); }
+.mk-more b { display: block; font-size: 1rem; color: var(--court-ink); }
+
+/* ---- เลือกแบบ ---- */
+.mk-pick { flex: 1; min-height: 0; overflow-y: auto; padding: 0.25rem 1rem 1.25rem; text-align: center; }
+.mk-pick > p { max-width: 22rem; margin-inline: auto; font-size: 1.0625rem; line-height: 1.5; text-wrap: balance; }
+.mk-pick ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; max-width: 26rem; margin: 0.75rem auto 0; }
+.mk-pick button { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; width: 100%; height: 100%; padding: 0.875rem 0.25rem 0.75rem; border-radius: 18px; border: 1.5px solid var(--court-line); background: color-mix(in srgb, var(--court-ground) 55%, transparent); font-size: 1.0625rem; font-weight: 700; transition: border-color 140ms, transform 100ms; }
+.mk-pick button:hover { border-color: var(--court-flame-soft); }
+.mk-pick button:active { transform: scale(0.98); }
+.court-board.mk-mini { max-width: 100%; }
+.mk-mini .cb-tile { left: 0.75px; top: 0.75px; width: calc(var(--c) - 1.5px); height: calc(var(--c) - 1.5px); }
+
+/* ---- ลานที่คุณให้ไป ---- */
+.mk-mine li button { position: relative; }
+.mk-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.625rem; font-size: 1rem; line-height: 1.4; }
+.mk-new { position: absolute; right: 0.5rem; top: 0.5rem; z-index: 3; padding: 0 0.5rem; border-radius: 999px; background: var(--court-friend); color: var(--court-ground); font-size: 0.875rem; line-height: 1.6; }
+.mk-pick > .mk-small { margin-top: 1rem; font-size: 0.9375rem; color: var(--court-ink-soft); }
+.mk-look { --look: min(15vw, 9.2dvh, 72px); flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 1.25rem 1rem 1.5rem; text-align: center; }
+.mk-look > .court-board { flex: none; margin-bottom: 0.875rem; }
+.mk-look h2 { font-family: var(--font-display); font-weight: 800; font-size: 1.375rem; line-height: 1.3; color: var(--court-flame-soft); text-wrap: balance; }
+.mk-look p { max-width: 22rem; font-size: 1.0625rem; line-height: 1.5; text-wrap: balance; }
+.mk-look p svg { display: inline; width: 1.25rem; height: 1.25rem; vertical-align: -0.2em; color: var(--court-flame); }
+.mk-look .mk-since { font-weight: 700; color: var(--court-friend); }
+.mk-bunch { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1rem; font-weight: 700; }
+.mk-bunch li { display: inline-flex; align-items: center; gap: 0.375rem; }
+.mk-flowers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.mk-flowers button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-height: 76px; border-radius: 16px; border: 1.5px solid var(--court-flame-soft); background: var(--court-surface-high); font-weight: 700; font-size: 1rem; transition: background-color 140ms, transform 100ms; }
+.mk-flowers button:hover { background: var(--court-line); }
+.mk-flowers button:active { transform: translateY(2px); }
+.mk-flowers .mk-flower { width: 2.25rem; height: 2.25rem; }
+
+/* ---- แผ่นล่างและหน้าพัก ---- */
+.mk-sheet p { margin-top: 0.375rem; font-size: 1.0625rem; line-height: 1.5; text-wrap: balance; }
+.mk-sheet .mk-nudge { font-weight: 700; color: var(--court-friend); }
+.mk-sheet .mk-error { font-weight: 700; color: var(--court-stop); }
+.mk-sheet .cs-btn-pair[data-one] { grid-template-columns: 1fr; }
+.mk-sheet .mk-said { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0; font-weight: 700; color: var(--court-friend); }
+.mk-said svg { width: 1.375rem; height: 1.375rem; flex: none; }
+.mk-rest { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 0.75rem; padding: 1rem 1.25rem 2rem; text-align: center; }
+.mk-rest h2 { font-family: var(--font-display); font-weight: 800; font-size: 1.625rem; line-height: 1.3; color: var(--court-flame-soft); }
+.mk-rest p { max-width: 22rem; font-size: 1.0625rem; line-height: 1.55; text-wrap: balance; }
+.mk-rest .cs-btn { width: min(100%, 20rem); }
+.mk-rest-lamp { width: auto; height: 8.5rem; }
+
+/* ---- จอเตี้ย: แถวบนของโต๊ะจัดลานเป็นคำบอก ชื่อหน้าเหลือให้โปรแกรมอ่านจอ ---- */
+@media (max-height: 700px) {
+  .mk-layer > .cs-head .cs-title { align-self: center; padding-top: 0; }
+  .mk-layer > .cs-head .cs-title-name { font-size: 1.125rem; }
+  .mk-play[data-message] :is(.cs-petal-row, .cs-petal-total, .mk-used > span) { visibility: hidden; }
+  .mk-edit { display: grid; grid-template: 'head message' auto 'area area' minmax(0, 1fr) 'tray tray' auto 'actions actions' auto / 52px minmax(0, 1fr); }
+  .mk-edit > .cs-head { grid-template-columns: 48px; }
+  .mk-edit .cs-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mk-edit > .cs-message { grid-area: message; min-height: 48px; margin: 2px 6px 0 2px; }
+  .mk-area { grid-area: area; }
+  .mk-tray { grid-area: tray; gap: 5px; padding: 4px 8px; }
+  .mk-tool { min-height: 50px; padding: 1px 0; gap: 0; font-size: 0.875rem; }
+  .mk-tray[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mk-tool .mk-tool-art { --c: 27px; width: 27px; height: 27px; }
+  .mk-tool-art > .cb-lamp { --c: 22px; left: 2.5px; top: 4px; }
+  .mk-tool-art > .cb-lamp[data-ch='D'] { --c: 19px; left: 4px; top: 7px; }
+  .mk-tool-art svg { width: 22px; height: 22px; }
+  .mk-actions { grid-area: actions; gap: 6px; padding: 0 8px 6px; }
+  .mk-actions .cs-tool { min-height: 48px; }
+  .mk-rest-lamp { height: 6.5rem; }
+}
+@media (max-width: 350px) {
+  .mk-pick .court-board.mk-mini { --c: 22px !important; }
+  .mk-pick { padding-inline: 0.75rem; }
+}
+/* ---- โทรศัพท์แนวนอน: ลานซ้าย ถาดและปุ่มขวา ---- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mk-edit { grid-template: 'area head message' auto 'area tray tray' minmax(0, 1fr) 'area actions actions' auto / minmax(0, 1fr) 52px clamp(180px, 40vw, 300px); }
+  .mk-tray, .mk-tray[data-many] { align-self: center; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mk-actions { grid-template-columns: 1fr 1fr; }
+  .mk-actions .cs-btn-gold { grid-column: 1 / -1; }
+  .mk-pick ul { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); max-width: 44rem; }
+}
+html.large-text-mode .mk-tray[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-layer .cs-sheet, .mk-layer .cb-lotus-bloom, .mk-cell[data-mark='advice']::after { animation: none; }
+  .mk-layer button { transition: none; }
+}

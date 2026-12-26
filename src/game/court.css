@@ -1,0 +1,103 @@
+/*
+ * โทเคนของลานแสง (ต่อยอดชุดสี "คืนจุดประทีป" ใน DESIGN.md) ใช้ภายใต้ .court เท่านั้น
+ * ทุกแพ็กเกจอ้างตัวแปรจากไฟล์นี้ ห้ามเขียนเลขสีเองในคอมโพเนนต์ ส่วนกติกาเฉพาะจอให้แยกไฟล์ board.css / screen.css / hub.css
+ * ลานเริ่มจากมืดทุกบรรยากาศ แล้วสว่างขึ้นตาม --court-lit (0-1) ที่กระดานตั้งตามสัดส่วนโคมที่ติด
+ */
+/* .app-shell: แถบบนและล่างของแอปใช้โทเคนชุดเดียวกันตอนอยู่แท็บลานแสง (hub/chrome.css) */
+.court,
+.app-shell {
+  --court-ground: #0e1430;
+  --court-surface: #172044;
+  --court-surface-high: #223061;
+  --court-line: #33407a;
+  --court-ink: #f4eedc;
+  --court-ink-soft: #aeb6d6;
+  --court-flame: #ffb347;
+  --court-flame-soft: #ffd58a;
+  --court-spark: #a8f5dc;
+  --court-petal: #ff9d2e;
+  --court-lotus: #f39ac0;
+  --court-friend: #7fe0b8;
+  --court-stop: #ffc9b8;
+
+  --court-lit: 0;
+  --court-sky-a: #0e1430;
+  --court-sky-b: #2a2f63;
+  --court-tile: #2b3566;
+  --court-tile-high: #3a4682;
+  --court-garden: #1f4a44;
+  --court-water: #1d4c78;
+}
+
+.court {
+  color: var(--court-ink);
+  background: linear-gradient(180deg, var(--court-sky-a), var(--court-sky-b));
+}
+
+.court[data-mood='dawn'] {
+  --court-sky-a: #1b2350;
+  --court-sky-b: #b86f6d;
+  --court-tile: #3a3f72;
+  --court-tile-high: #505796;
+  --court-garden: #2b5750;
+  --court-water: #2b5f8c;
+}
+
+.court[data-mood='day'] {
+  --court-sky-a: #12315c;
+  --court-sky-b: #3f86ae;
+  --court-tile: #2c4f7c;
+  --court-tile-high: #3d679a;
+  --court-garden: #1f5e4a;
+  --court-water: #1c6a96;
+}
+
+.court[data-mood='dusk'] {
+  --court-sky-a: #1c1b46;
+  --court-sky-b: #8f4a5c;
+  --court-tile: #3a3566;
+  --court-tile-high: #504a86;
+  --court-garden: #27504a;
+  --court-water: #2a4f80;
+}
+
+/* รอโหลดลาน และตอนที่ลานสะดุด */
+.court-pause {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 24rem;
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.court-pause-full { position: fixed; inset: 0; z-index: 50; }
+.court-pause h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.3; }
+.court-pause .rbk-btn { min-height: 52px; margin-top: 0.75rem; padding-inline: 1.5rem; font-family: var(--font-display); font-size: 1.125rem; }
+.court-pause .rbk-btn:focus-visible { outline: 3px solid var(--court-spark); outline-offset: 3px; }
+.court-pause-lamp { animation: court-wait 1.6s ease-in-out infinite; }
+@keyframes court-wait { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .court-pause-lamp { animation: none; } }
+
+/* ปุ่มกลางของแถบล่าง และที่จองของการ์ดบนหน้าเส้นทาง */
+.court-nav-slot { position: relative; width: 3.5rem; height: 2rem; }
+.court-nav-lamp {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  position: absolute;
+  left: 50%;
+  bottom: 0.625rem;
+  translate: -50% 0;
+  border: 2px solid var(--rbk-ink);
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 35%, var(--court-surface-high), var(--court-ground) 75%);
+  box-shadow: 0 0 0 3px var(--court-flame), 0 5px 0 3px var(--rbk-ink);
+}
+.court-nav-lamp img { width: auto; height: 2.75rem; }
+.court-nav-lamp.is-active { box-shadow: 0 0 0 4px var(--rbk-gold), 0 3px 0 4px var(--rbk-ink); }
+.court-card-wait { min-height: 9.5rem; border: 2px solid var(--rbk-ink); border-radius: 20px; }

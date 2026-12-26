@@ -23,6 +23,19 @@ colors:
   rbk-crimson: "#E42422"
   rbk-crimson-bar: "#C50E44"
   on-dark: "#FFFFFF"
+  court-ground: "#0E1430"
+  court-surface: "#172044"
+  court-surface-high: "#223061"
+  court-line: "#33407A"
+  court-ink: "#F4EEDC"
+  court-ink-soft: "#AEB6D6"
+  court-flame: "#FFB347"
+  court-flame-soft: "#FFD58A"
+  court-spark: "#A8F5DC"
+  court-petal: "#FF9D2E"
+  court-lotus: "#F39AC0"
+  court-friend: "#7FE0B8"
+  court-stop: "#FFC9B8"
 typography:
   display-lg:
     fontFamily: Kanit
@@ -235,6 +248,23 @@ components:
 - (แก้แล้ว 2026-12-19) แถบหัวสีฟ้าเคยใช้ชื่อสีขาวบน #11A2FC→#0284C7 (2.8–4.1:1) ตอนนี้เป็นตัวอักษร Ink บน #38BDF8→#11A2FC (5.9–7.6:1) และ `theme-color` เป็น #38BDF8 ให้แถบเบราว์เซอร์สีเดียวกับแถบหัว
 - กฎจากนี้: ตัวอักษรขาวใช้ได้บนสีเข้ม (Navy, Ink, Crimson, เฉด 700 ขึ้นไป) เท่านั้น บนฟ้าหรือเขียวสว่างใช้ตัวอักษร Ink
 - (แก้แล้ว) ตัวกรองระดับในหน้าเข้าเคยใช้ตัวอักษรขาวบน #11A2FC = 2.76:1 เปลี่ยนเป็นตัวอักษร Ink (5.9:1) ตาม `chip-sky-selected`
+
+## ลานแสง (โทนกลางคืนเฉพาะส่วน)
+
+ทุกหน้าของลานแสงอยู่ใต้คลาส `.court` ใน `src/game/court.css` ตัวแปร `--court-*` ใช้ได้เฉพาะข้างใน ส่วนอื่นของแอปยังเป็นโทนสว่าง
+
+| token | ใช้กับ |
+|---|---|
+| `court-ground` / `surface` / `surface-high` / `line` | พื้นหลัง แผ่น ปุ่มรอง เส้นแบ่ง |
+| `court-ink` / `ink-soft` | ตัวอักษรหลัก / รอง |
+| `court-flame` / `flame-soft` | โคมที่ติดแล้ว จุดทองจากความดีจริง เส้นปุ่มรอง |
+| `court-spark` | แสงจิ๋ว ลานลับ และวงโฟกัส |
+| `court-petal` · `lotus` · `friend` · `stop` | ทางกลีบ · ลานบัว · เพื่อน · คำบอกว่าเดินต่อไม่ได้ |
+
+- สีฟ้า พื้นกระเบื้อง สวน และน้ำเปลี่ยนตาม `data-mood` (`night` `dawn` `day` `dusk`) ลานเริ่มมืดแล้วสว่างตาม `--court-lit`
+- ปุ่มหลักยังเป็น `.rbk-btn-gold` เหมือนทั้งแอป ปุ่มอย่างน้อย 48px ตัวอักษรใช้ rem ไม่ต่ำกว่า 0.875rem
+- โคมประทีปเป็นโคมตั้งบนพื้นเสมอ (`lamp-stand-lit.webp` / `lamp-stand-unlit.webp`) ยกเว้นมินิเกมเก็บกลีบดาวเรืองที่ใช้ภาพเดิม `lantern-lit.webp`
+- ปุ่มกลางของแถบล่างเป็นโคมในวงมืด (`.court-nav-lamp`) เด่นกว่าปุ่มอื่นแค่ปุ่มเดียว
 
 ## Dark Mode (ยังไม่ทำ — ข้อเสนอ "คืนจุดประทีป")
 

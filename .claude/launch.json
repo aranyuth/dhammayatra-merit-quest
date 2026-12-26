@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "dhammayatra-dev", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "set PORT=3888&& npm run dev"], "port": 5173 }
+    { "name": "dhammayatra-v3-lab", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "set PORT=3988&& npm run dev"], "port": 5273 }
   ]
 }

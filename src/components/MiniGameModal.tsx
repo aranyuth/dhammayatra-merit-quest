@@ -185,6 +185,8 @@ export function MiniGameModal({
       setPhase('done');
       const finalScore = scoreRef.current;
       const finalMaxCombo = maxComboRef.current;
+      // แตะไม่ได้เลย: ไม่มีรางวัล ไม่ส่งคะแนน แค่ชวนลองใหม่
+      if (finalScore === 0) return;
 
       setBestScore((prev) => {
         const nextBest = Math.max(prev, finalScore);
@@ -312,7 +314,7 @@ export function MiniGameModal({
               <Sparkles className="w-4 h-4 text-[#FDE047]" />
               {info.title}
             </div>
-            <div className="text-[11px] font-semibold text-amber-200/90">
+            <div className="text-[0.75rem] font-semibold text-amber-200/90">
               จบ 30 วินาที รับโบนัส +20<MeritStar /> วันละ 1 ครั้ง
             </div>
           </div>
@@ -330,7 +332,7 @@ export function MiniGameModal({
         {(phase === 'countdown' || phase === 'playing') && (
         <div className="px-4 pb-2.5 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-white/10 border border-white/15 py-1.5">
-            <div className="text-[10px] text-slate-300 font-bold">เวลา</div>
+            <div className="text-[0.75rem] text-slate-300 font-bold">เวลา</div>
             <div
               className={`font-num text-sm font-extrabold ${
                 timeLeft <= 5 && phase === 'playing' ? 'text-[#FB7185]' : 'text-[#FDE047]'
@@ -340,13 +342,13 @@ export function MiniGameModal({
             </div>
           </div>
           <div ref={scoreBoxRef} className="rounded-xl bg-white/10 border border-white/15 py-1.5">
-            <div className="text-[10px] text-slate-300 font-bold">คะแนน</div>
+            <div className="text-[0.75rem] text-slate-300 font-bold">คะแนน</div>
             <div key={score} className={`font-num text-sm font-extrabold text-white ${score > 0 ? 'mg-bump' : ''}`}>
               {score}
             </div>
           </div>
           <div className="rounded-xl bg-white/10 border border-white/15 py-1.5">
-            <div className="text-[10px] text-slate-300 font-bold">คอมโบ</div>
+            <div className="text-[0.75rem] text-slate-300 font-bold">คอมโบ</div>
             <div
               key={comboTier(combo)}
               className={`font-num text-sm font-extrabold ${
@@ -412,7 +414,7 @@ export function MiniGameModal({
               {(todayLeader || myTodayBest || bestScore > 0) && (
                 <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
                   {todayLeader && (
-                    <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-300/60 bg-amber-400/20 px-3 py-1 text-[11px] font-bold text-amber-100">
+                    <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-300/60 bg-amber-400/20 px-3 py-1 text-[0.75rem] font-bold text-amber-100">
                       <Crown className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                       <span className="truncate">
                         สถิติวันนี้ <strong className="font-num text-[#FDE047]">{todayLeader.score}</strong> · {todayLeader.displayName}
@@ -420,7 +422,7 @@ export function MiniGameModal({
                     </span>
                   )}
                   {(myTodayBest || bestScore > 0) && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-slate-100">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[0.75rem] font-bold text-slate-100">
                       <Trophy className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                       ของฉัน <span className="font-num">{myTodayBest ? myTodayBest.score : bestScore}</span>
                     </span>
@@ -480,7 +482,26 @@ export function MiniGameModal({
             </>
           )}
 
-          {phase === 'done' && (
+          {phase === 'done' && score === 0 && (
+            <div className="relative z-10 flex min-h-[386px] flex-col items-center justify-center gap-4 px-5 py-5 text-center">
+              <img src={info.doneSrc} alt="" width={info.doneW} height={info.doneH} />
+              <div role="status" aria-live="polite">
+                <p className="font-display text-2xl font-extrabold text-white">ลองอีกครั้งนะ</p>
+                <p className="mt-1 text-sm font-semibold text-rbk-sky-soft">ค่อย ๆ แตะได้เลยครับ</p>
+              </div>
+              <div className="flex w-full max-w-[260px] flex-col gap-2.5 pt-1">
+                <button type="button" onClick={startGame} className="rbk-btn rbk-btn-gold min-h-12 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rbk-gold/60">
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  <span>เล่นอีกรอบ</span>
+                </button>
+                <button type="button" onClick={onClose} className="rbk-btn rbk-btn-white min-h-12 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rbk-sky/40">
+                  ปิด
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'done' && score > 0 && (
             <div className="relative z-10 flex min-h-[386px] flex-col items-center justify-center gap-3 px-5 py-5 text-center">
               {/* ป้ายหัว: สถิติใหม่ใช้ป้ายทอง ไม่งั้นเป็นภาพประจำเกมเรืองแสง */}
               {score > bestBefore && score > 0 ? (
@@ -499,7 +520,7 @@ export function MiniGameModal({
 
               {/* คะแนนตัวใหญ่ นับขึ้นจาก 0 */}
               <div role="status" aria-live="polite">
-                <div className="text-[11px] font-bold tracking-wide text-amber-200/90">คะแนนรอบนี้</div>
+                <div className="text-[0.75rem] font-bold tracking-wide text-amber-200/90">คะแนนรอบนี้</div>
                 <div className="mg-count font-display text-[64px] font-extrabold leading-none text-[#FDE047] drop-shadow-[0_4px_0_#B45309]">
                   <span className="font-num">{shownScore}</span>
                 </div>
@@ -526,16 +547,16 @@ export function MiniGameModal({
 
               {/* สถิติย่อย: ชุดเดียวกับป้ายบนหน้าเริ่ม */}
               <ul className="mg-rise flex w-full flex-wrap items-center justify-center gap-1.5" aria-label="สถิติรอบนี้" style={{ animationDelay: '80ms' }}>
-                <li className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-slate-100">
+                <li className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[0.75rem] font-bold text-slate-100">
                   <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                   คอมโบสูงสุด <span className="font-num text-[#FDE047]">x{maxCombo}</span>
                 </li>
-                <li className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-slate-100">
+                <li className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[0.75rem] font-bold text-slate-100">
                   <Trophy className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                   ของฉัน <span className="font-num">{bestScore}</span>
                 </li>
                 {todayLeader && (
-                  <li className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-300/60 bg-amber-400/20 px-3 py-1 text-[11px] font-bold text-amber-100">
+                  <li className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-300/60 bg-amber-400/20 px-3 py-1 text-[0.75rem] font-bold text-amber-100">
                     <Crown className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                     <span className="truncate">
                       สถิติวันนี้ <strong className="font-num text-[#FDE047]">{todayLeader.score}</strong> · {todayLeader.displayName}
@@ -556,7 +577,7 @@ export function MiniGameModal({
                     <MeritStar className="mg-badge !h-9 !w-9" label="" />
                     <div className="text-left leading-tight">
                       <div className="font-num text-2xl font-extrabold text-[#FDE047]">+{rewardStatus.earnedPoints}</div>
-                      <div className="text-[11px] font-extrabold text-emerald-200">โบนัสประจำวัน รับแล้ว</div>
+                      <div className="text-[0.75rem] font-extrabold text-emerald-200">โบนัสประจำวัน รับแล้ว</div>
                     </div>
                   </div>
                 ) : (

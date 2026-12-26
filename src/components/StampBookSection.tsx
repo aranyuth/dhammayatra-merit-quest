@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { BookOpen, CalendarDays, Camera, Check, List, Lock, Map as MapIcon, X } from 'lucide-react';
 import type { GameStateResponse, RouteStop } from '../types';
 import { stampFor, stampTilt } from '../lib/stamps';
+import { thaiDayDate, thaiShortDate } from '../lib/thaiDate';
+import { useBackLayer } from '../game/useBackLayer';
 
 type ViewMode = 'calendar' | 'list';
 const VIEW_KEY = 'dhammayatra_stampbook_view';
@@ -146,6 +148,7 @@ export function StampBookSection({ state, onGoToMap }: StampBookSectionProps) {
     returnFocusRef.current?.focus();
   }
 
+  useBackLayer(openStopId !== null, closeDetail);
   useEffect(() => {
     if (openStopId === null) return;
     closeRef.current?.focus();
@@ -251,7 +254,7 @@ export function StampBookSection({ state, onGoToMap }: StampBookSectionProps) {
                       const stop = days.get(day);
                       if (!stop) {
                         return (
-                          <div key={day} className="aspect-square flex items-start justify-start p-1 text-[11px] font-num text-slate-300">
+                          <div key={day} className="aspect-square flex items-start justify-start p-1 text-[0.75rem] font-num text-slate-300">
                             {day}
                           </div>
                         );
@@ -294,7 +297,7 @@ export function StampBookSection({ state, onGoToMap }: StampBookSectionProps) {
                             />
                           )}
                           <span
-                            className={`absolute left-1 top-0.5 text-[11px] font-num font-extrabold leading-none ${
+                            className={`absolute left-1 top-0.5 text-[0.75rem] font-num font-extrabold leading-none ${
                               isStamped
                                 ? 'rounded bg-surface/90 px-0.5 text-ink'
                                 : isLocked
@@ -306,7 +309,7 @@ export function StampBookSection({ state, onGoToMap }: StampBookSectionProps) {
                           </span>
                           {isLocked && <Lock aria-hidden="true" className="absolute right-1 bottom-1 w-3 h-3 text-slate-400" />}
                           {isToday && !isStamped && (
-                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0.5 text-center text-[9px] font-extrabold text-[#B45309]">
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0.5 text-center text-[0.75rem] font-extrabold text-[#B45309]">
                               วันนี้
                             </span>
                           )}
@@ -414,11 +417,11 @@ export function StampBookSection({ state, onGoToMap }: StampBookSectionProps) {
                             isLocked ? 'bg-slate-100 border-slate-300 text-slate-400' : 'bg-surface border-amber-400 text-amber-700 border-dashed'
                           }`}
                         >
-                          <span className="text-[10px] font-num font-extrabold leading-none">วัน {stop.dayNumber}</span>
+                          <span className="text-[0.75rem] font-num font-extrabold leading-none">วัน {stop.dayNumber}</span>
                           {isLocked ? (
                             <Lock className="w-3 h-3 mt-0.5" />
                           ) : (
-                            <span className="text-[9px] font-bold leading-none mt-0.5">รอตรา</span>
+                            <span className="text-[0.75rem] font-bold leading-none mt-0.5">รอตรา</span>
                           )}
                         </div>
                       )}
@@ -426,7 +429,7 @@ export function StampBookSection({ state, onGoToMap }: StampBookSectionProps) {
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-extrabold text-ink truncate">{stop.landmarkName}</span>
-                          <span className="text-[11px] font-num font-bold text-[#64748B] shrink-0">{stop.unlockDate.slice(5)}</span>
+                          <span className="text-[0.75rem] font-num font-bold text-[#64748B] shrink-0">{thaiShortDate(stop.unlockDate, false)}</span>
                         </div>
                         <div className="text-xs text-[#475569] line-clamp-1">
                           {isStamped
@@ -509,7 +512,7 @@ export function StampBookSection({ state, onGoToMap }: StampBookSectionProps) {
                 )}
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[#64748B]">
-                    วันที่ {openStop.dayNumber} จาก {lastDay}
+                    วันที่ {openStop.dayNumber} จาก {lastDay} · {thaiDayDate(openStop.unlockDate)}
                   </div>
                   <h4 id="stamp-detail-title" className="font-display text-lg font-extrabold leading-snug text-ink">
                     {openStop.landmarkName}

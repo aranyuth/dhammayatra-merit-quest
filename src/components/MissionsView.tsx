@@ -122,7 +122,7 @@ export function MissionsView({ tracks, onCompleteMission }: MissionsViewProps) {
               <h2 className="font-display text-lg font-extrabold text-[#0F172A] leading-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.9)]">
                 ผังภารกิจไต่ระดับอาสา
               </h2>
-              <p className="text-[11px] font-semibold text-[#334155] truncate mt-0.5">
+              <p className="text-[0.75rem] font-semibold text-[#334155] truncate mt-0.5">
                 ปลดล็อกทีละขั้นสู่ภารกิจท้าทาย
               </p>
             </div>
@@ -134,16 +134,16 @@ export function MissionsView({ tracks, onCompleteMission }: MissionsViewProps) {
 
         <div className="px-4 py-3 space-y-3">
           {/* Global Progress Bar + 1-Tap Next Mission Action */}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <div className="rounded-xl bg-[#F0FDF4] border border-emerald-200 px-2.5 py-1.5 text-center">
-                <div className="text-[10px] font-bold text-emerald-700 leading-none">สำเร็จ</div>
+                <div className="text-[0.75rem] font-bold text-emerald-700 leading-none">สำเร็จ</div>
                 <div className="text-sm font-num font-extrabold text-[#047857] leading-tight mt-0.5">
                   {overallPct}%
                 </div>
               </div>
               <div className="rounded-xl bg-[#FFFBEB] border border-amber-300 px-2.5 py-1.5 text-center">
-                <div className="text-[10px] font-bold text-amber-800 leading-none">BOSS</div>
+                <div className="text-[0.75rem] font-bold text-amber-800 leading-none">ภารกิจใหญ่</div>
                 <div className="text-sm font-num font-extrabold text-[#B45309] leading-tight mt-0.5">
                   {bossDone}/{bossMissions.length}
                 </div>
@@ -183,7 +183,7 @@ export function MissionsView({ tracks, onCompleteMission }: MissionsViewProps) {
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-950">
               <Crown className="w-4 h-4 text-amber-600" />
-              <span>ภารกิจพิเศษ · SPECIAL BOSS</span>
+              <span>ภารกิจใหญ่</span>
             </span>
             <span className="text-xs font-num font-extrabold text-amber-900 bg-white/90 border border-amber-300 rounded-full px-2.5 py-0.5">
               {bossDone}/{bossMissions.length}
@@ -198,7 +198,7 @@ export function MissionsView({ tracks, onCompleteMission }: MissionsViewProps) {
                   key={bm.id}
                   type="button"
                   onClick={() => setSelectedMission(bm)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
+                  className={`min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
                     isDone
                       ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
                       : isLocked
@@ -214,7 +214,7 @@ export function MissionsView({ tracks, onCompleteMission }: MissionsViewProps) {
                     <Crown className="w-3.5 h-3.5 text-amber-600" />
                   )}
                   <span className="truncate max-w-[175px]">{bm.title}</span>
-                  <span className="font-num text-[11px] opacity-80">+{bm.meritPoints}</span>
+                  <span className="font-num text-[0.75rem] opacity-80">+{bm.meritPoints}</span>
                 </button>
               );
             })}
@@ -315,8 +315,8 @@ export function MissionsView({ tracks, onCompleteMission }: MissionsViewProps) {
                           {mission.title}
                         </span>
                         {mission.isBoss && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
-                            BOSS
+                          <span className="text-[0.75rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+                            ภารกิจใหญ่
                           </span>
                         )}
                       </div>
@@ -362,7 +362,7 @@ export function MissionsView({ tracks, onCompleteMission }: MissionsViewProps) {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/15 pointer-events-none" />
               {activeTrack && (
-                <span className="absolute bottom-2.5 left-3.5 rounded-full bg-white/95 border border-sky-200 px-2.5 py-0.5 text-[11px] font-extrabold text-[#172033] shadow-xs">
+                <span className="absolute bottom-2.5 left-3.5 rounded-full bg-white/95 border border-sky-200 px-2.5 py-0.5 text-[0.75rem] font-extrabold text-[#172033] shadow-xs">
                   {activeTrack.title}
                 </span>
               )}

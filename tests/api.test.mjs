@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../server/app.mjs';
 import { createLocalSqliteAdapter, initializeDatabase } from '../server/db.mjs';
+import { MINIGAME_SCORE_CAPS } from '../server/minigame-caps.mjs';
 import { computeRank } from '../server/ranks.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -129,48 +130,40 @@ test('Duolingo-style mission sequential unlock prevents skipping Level 1 before 
   }
 });
 
-test('Admin summary, dynamic mission creation, and Thai UTF-8 BOM CSV export work', async () => {
-  const { db, app } = createTestContext();
+test('Admin member list and Thai UTF-8 BOM CSV export work', async () => {
+  // adminOpen = โหมดเครื่องนักพัฒนา (ADMIN_OPEN=on) เข้าหน้าผู้ดูแลได้โดยไม่มีรหัส
+  const { db, app } = createTestContext('2026-12-17', { adminOpen: true });
   try {
-    const addRes = await app.request('/api/admin/missions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        trackId: 1,
-        title: 'นำสวดมนต์ทำวัตรเย็น',
-        description: 'อาสานำสวดมนต์ร่วมกับทีม อสม.',
-        meritPoints: 120,
-        isBoss: false,
-      }),
-    });
-    assert.equal(addRes.status, 201);
+    await db.prepare("INSERT INTO volunteers (id, display_name, pin_code) VALUES ('v-csv', 'พี่แก้ว', '1234')").run();
+    const list = await (await app.request('/api/admin/volunteers')).json();
+    assert.deepEqual(list.items.map((v) => v.displayName), ['พี่แก้ว']); // ไม่นับบัญชีตัวอย่าง
 
-    const summaryRes = await app.request('/api/admin/summary');
-    assert.equal(summaryRes.status, 200);
-    const summary = await summaryRes.json();
-    assert.ok(summary.volunteers.length >= 3);
-
-    const csvRes = await app.request('/api/admin/export.csv');
+    const csvRes = await app.request('/api/admin/export?kind=members');
     assert.equal(csvRes.status, 200);
     const bytes = new Uint8Array(await csvRes.arrayBuffer());
     assert.deepEqual(Array.from(bytes.slice(0, 3)), [0xef, 0xbb, 0xbf], 'CSV bytes should start with UTF-8 BOM for Thai Excel');
     const csvText = new TextDecoder('utf-8').decode(bytes);
-    assert.ok(csvText.includes('พี่นก'));
+    assert.ok(csvText.includes('พี่แก้ว'));
   } finally {
     db.close();
   }
 });
 
 test('V-PEACE member directory search returns every record and supports 1-tap login with photo', async () => {
-  const { db, app } = createTestContext();
+  // adminOpen = โหมดเครื่องนักพัฒนา (ADMIN_OPEN=on) เข้าหน้าผู้ดูแลได้โดยไม่มีรหัส
+  const { db, app } = createTestContext('2026-12-17', { adminOpen: true });
   try {
     db.raw.prepare("UPDATE member_directory SET photo_path = 'sample.jpg' WHERE member_code = '990000001'").run();
     const searchRes = await app.request('/api/directory/search?q=' + encodeURIComponent('ทดลอง'));
     assert.equal(searchRes.status, 200);
     const body = await searchRes.json();
+    for (const q of ['', 'ก', '%%', '_ _']) {
+      const blank = await (await app.request('/api/directory/search?q=' + encodeURIComponent(q))).json();
+      assert.deepEqual(blank.items, [], `no names without a real query: "${q}"`);
+    }
     assert.equal(body.totalDirectory, 50);
     assert.ok(body.items.length > 0, 'Should match the sample names');
-    const target = body.items.find((x) => x.memberCode === '990000001');
+    const target = body.items.find((x) => x.fullName === db.raw.prepare("SELECT full_name AS n FROM member_directory WHERE member_code = '990000001'").get().n);
     assert.ok(target, 'Should find member #990000001');
     assert.ok(target.avatarUrl.startsWith('/api/avatar?p='), 'Should provide safe same-origin avatar proxy URL');
 
@@ -181,8 +174,7 @@ test('V-PEACE member directory search returns every record and supports 1-tap lo
       body: JSON.stringify({
         displayName: target.fullName,
         teamName: target.department,
-        memberCode: target.memberCode,
-        avatarUrl: target.avatarUrl,
+        directoryRef: target.ref,
         memberLevel: target.level,
       }),
     });
@@ -190,7 +182,8 @@ test('V-PEACE member directory search returns every record and supports 1-tap lo
     const { volunteer } = await enterRes.json();
     const stateRes = await app.request(`/api/state?volunteerId=${volunteer.id}`);
     const state = await stateRes.json();
-    assert.equal(state.volunteer.memberCode, '990000001');
+    const savedCode = (id) => db.raw.prepare('SELECT member_code AS c FROM volunteers WHERE id = ?').get(id).c;
+    assert.equal(savedCode(volunteer.id), '990000001');
     assert.equal(state.volunteer.avatarUrl, target.avatarUrl);
     assert.equal(state.volunteer.registrationSource, 'vpeace_verified');
 
@@ -215,7 +208,7 @@ test('V-PEACE member directory search returns every record and supports 1-tap lo
     assert.equal(manualVol.first_name, 'สมชาย');
 
     // Export only self_registered CSV contains structured firstName/lastName/nickname and NOT vpeace_verified
-    const newCsvRes = await app.request('/api/admin/export.csv?source=self_registered');
+    const newCsvRes = await app.request('/api/admin/export?kind=members&filter=self');
     const newCsvText = new TextDecoder('utf-8').decode(await newCsvRes.arrayBuffer());
     assert.ok(newCsvText.includes('สมชาย,ใจบุญ,ชาย'));
     assert.ok(!newCsvText.includes('990000001'));
@@ -229,7 +222,7 @@ test('V-PEACE member directory search returns every record and supports 1-tap lo
     assert.equal(linkRes.status, 200);
     const linkedState = await (await app.request(`/api/state?volunteerId=${manualVol.id}`)).json();
     assert.equal(linkedState.volunteer.registrationSource, 'vpeace_verified');
-    assert.equal(linkedState.volunteer.memberCode, '990000002');
+    assert.equal(savedCode(manualVol.id), '990000002');
   } finally {
     db.close();
   }
@@ -440,29 +433,28 @@ test('V2 6-tier ranks and tournament leaderboard return Top 10 individuals, call
   }
 });
 
-test('Admin auth gate enforces ADMIN_TOKEN when configured (header + CSV query)', async () => {
+test('Admin auth gate enforces ADMIN_TOKEN when configured (header only, never the URL)', async () => {
   const { db, app } = createTestContext('2026-12-17', { adminToken: 'test-owner-token' });
   try {
     // Missing token -> 401
-    assert.equal((await app.request('/api/admin/summary')).status, 401);
-    assert.equal((await app.request('/api/admin/joy-board')).status, 401);
-    assert.equal((await app.request('/api/admin/export.csv')).status, 401);
+    assert.equal((await app.request('/api/admin/dashboard')).status, 401);
+    assert.equal((await app.request('/api/admin/board')).status, 401);
+    assert.equal((await app.request('/api/admin/export?kind=members')).status, 401);
 
     // Wrong token -> 401
-    const wrong = await app.request('/api/admin/summary', {
+    const wrong = await app.request('/api/admin/dashboard', {
       headers: { 'x-admin-token': 'wrong-token' },
     });
     assert.equal(wrong.status, 401);
 
     // Correct header token -> 200
-    const ok = await app.request('/api/admin/summary', {
+    const ok = await app.request('/api/admin/dashboard', {
       headers: { 'x-admin-token': 'test-owner-token' },
     });
     assert.equal(ok.status, 200);
 
-    // Correct CSV query token -> 200
-    const csvOk = await app.request('/api/admin/export.csv?adminToken=test-owner-token');
-    assert.equal(csvOk.status, 200);
+    // A code in the URL is not accepted
+    assert.equal((await app.request('/api/admin/export?kind=members&adminToken=test-owner-token')).status, 401);
   } finally {
     db.close();
   }
@@ -500,18 +492,18 @@ test('Per-person admin tokens: owner creates staff, staff is limited, revoke wor
     // Staff can read summary, export CSV, and moderate Joy Board
     const meStaff = await (await app.request('/api/admin/me', asToken(staffToken))).json();
     assert.deepEqual(meStaff, { name: 'พี่นิ', role: 'staff', isMaster: false });
-    assert.equal((await app.request('/api/admin/summary', asToken(staffToken))).status, 200);
-    assert.equal((await app.request(`/api/admin/export.csv?adminToken=${staffToken}`)).status, 200);
-    assert.equal((await app.request('/api/admin/joy-board', asToken(staffToken))).status, 200);
+    assert.equal((await app.request('/api/admin/dashboard', asToken(staffToken))).status, 200);
+    assert.equal((await app.request('/api/admin/export?kind=members', asToken(staffToken))).status, 200);
+    assert.equal((await app.request('/api/admin/board', asToken(staffToken))).status, 200);
 
-    // Staff cannot manage admins, read the audit log, or create missions
+    // Staff cannot manage admins, read the audit log, or edit missions
     assert.equal((await app.request('/api/admin/users', asToken(staffToken))).status, 403);
     assert.equal((await app.request('/api/admin/audit', asToken(staffToken))).status, 403);
     const staffMission = await app.request(
-      '/api/admin/missions',
+      '/api/admin/missions/daily/1',
       asToken(staffToken, {
-        method: 'POST',
-        ...json({ trackId: 1, title: 'x', description: 'y', guidanceTip: 'z', meritPoints: 50, isBoss: false }),
+        method: 'PATCH',
+        ...json({ title: 'x' }),
       }),
     );
     assert.equal(staffMission.status, 403);
@@ -535,7 +527,7 @@ test('Per-person admin tokens: owner creates staff, staff is limited, revoke wor
     // Revoke the staff admin -> their token stops working
     const revokeRes = await app.request(`/api/admin/users/${created.user.id}`, asToken(owner2.token, { method: 'DELETE' }));
     assert.equal(revokeRes.status, 200);
-    assert.equal((await app.request('/api/admin/summary', asToken(staffToken))).status, 401);
+    assert.equal((await app.request('/api/admin/dashboard', asToken(staffToken))).status, 401);
 
     // Audit log names who did what
     const audit = await (await app.request('/api/admin/audit', asToken(master))).json();
@@ -548,10 +540,13 @@ test('Per-person admin tokens: owner creates staff, staff is limited, revoke wor
   }
 });
 
-test('Adding admins requires ADMIN_TOKEN, and the gate stays locked if the master token is later removed', async () => {
-  const { db, app } = createTestContext();
+test('Without a token the gate is closed except in open dev mode, adding admins needs ADMIN_TOKEN, and the gate stays locked if the master token is later removed', async () => {
+  const { db, app } = createTestContext('2026-12-17', { adminOpen: true });
   try {
-    // No master token and no admins: open dev mode as owner, but admins cannot be added
+    const closed = await createApp(() => db, { adminOpen: false }).request('/api/admin/me');
+    assert.equal(closed.status, 403);
+    assert.equal((await closed.json()).setup, true);
+    // ADMIN_OPEN=on, no master token and no admins: owner, but admins cannot be added
     const me = await (await app.request('/api/admin/me')).json();
     assert.equal(me.role, 'owner');
     const refused = await app.request('/api/admin/users', {
@@ -571,9 +566,9 @@ test('Adding admins requires ADMIN_TOKEN, and the gate stays locked if the maste
         body: JSON.stringify({ displayName: 'ผู้ดูแลคนแรก', role: 'staff' }),
       })
     ).json();
-    assert.equal((await app.request('/api/admin/summary')).status, 401);
+    assert.equal((await app.request('/api/admin/dashboard')).status, 401);
     assert.equal(
-      (await app.request('/api/admin/summary', { headers: { 'x-admin-token': created.token } })).status,
+      (await app.request('/api/admin/dashboard', { headers: { 'x-admin-token': created.token } })).status,
       200,
     );
   } finally {
@@ -852,7 +847,7 @@ test('Today stop follows the Bangkok calendar date even when an earlier day was 
 
 test('Bonus points count the same on the merit card, leaderboard, team total, admin list and CSV export', async () => {
   const today = '2027-01-03';
-  const { db, app } = createTestContext(today);
+  const { db, app } = createTestContext(today, { adminOpen: true });
   try {
     const post = (url, body) =>
       app.request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -883,10 +878,73 @@ test('Bonus points count the same on the merit card, leaderboard, team total, ad
     assert.equal(lb.topDepartments.find((d) => d.teamName === 'แผนกบุญสว่าง').totalMerit, total);
     assert.equal(lb.dailyTopDepartment.todayPoints, total);
 
-    const admin = await get('/api/admin/summary');
-    assert.ok(JSON.stringify(admin).includes(`"meritPoints":${total}`));
-    const csv = await (await app.request('/api/admin/export.csv')).text();
+    const admin = await get('/api/admin/volunteers');
+    assert.equal(admin.items.find((v) => v.id === volunteer.id).merit, total);
+    const csv = await (await app.request('/api/admin/export?kind=members')).text();
     assert.ok(csv.split('\n').find((line) => line.includes('สะสมโบนัส')).includes(String(total)));
+  } finally {
+    db.close();
+  }
+});
+
+test('Mini-game: an untouched round earns and records nothing, and impossible scores are refused', async () => {
+  for (const [today, cap] of [['2027-01-03', MINIGAME_SCORE_CAPS.marigold], ['2027-01-10', MINIGAME_SCORE_CAPS.lamps]]) {
+    const { db, app } = createTestContext(today);
+    try {
+      const post = (url, body) =>
+        app.request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const { volunteer } = await (
+        await post('/api/auth/enter', { displayName: 'เล่นพักมือ', pinCode: '1470', teamName: 'แผนกบุญสว่าง' })
+      ).json();
+      const claim = (score, maxCombo = 0) => post('/api/minigame/claim', { volunteerId: volunteer.id, score, maxCombo });
+      const rows = () =>
+        db.raw.prepare("SELECT (SELECT COUNT(*) FROM minigame_scores) + (SELECT COUNT(*) FROM joy_reward_events WHERE event_key LIKE 'minigame:%') AS n").get().n;
+
+      for (const score of [0, -5, 'abc', null]) {
+        const res = await claim(score);
+        assert.equal(res.status, 200);
+        const body = await res.json();
+        assert.deepEqual([body.earnedPoints, body.alreadyClaimed, body.myTodayBest], [0, false, null]);
+      }
+      assert.equal((await claim(cap + 1)).status, 422);
+      assert.equal((await claim(999)).status, 422);
+      assert.equal(rows(), 0);
+
+      // The untouched round did not use up today's bonus, and the highest possible score is accepted
+      const real = await (await claim(cap, 9999)).json();
+      assert.deepEqual([real.earnedPoints, real.myTodayBest.score, real.myTodayBest.maxCombo], [20, cap, cap]);
+      const after = await (await claim(0)).json();
+      assert.deepEqual([after.earnedPoints, after.alreadyClaimed], [0, true]);
+    } finally {
+      db.close();
+    }
+  }
+});
+
+test('Check-in streak bonuses count only days that have arrived', async () => {
+  let today = '2027-01-02';
+  const { db, app } = createTestContext('', { getTodayDate: () => today });
+  try {
+    const post = (url, body) =>
+      app.request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const { volunteer } = await (
+      await post('/api/auth/enter', { displayName: 'เช็กอินล่วงหน้า', pinCode: '3690', teamName: 'แผนกบุญสว่าง' })
+    ).json();
+    const checkin = async (day) =>
+      (await post('/api/checkin', { volunteerId: volunteer.id, dailyCode: `DAY${String(day).padStart(2, '0')}` })).json();
+
+    // DAY_LOCK off: seven days checked in on day 2 still count as a 2-day streak
+    for (let day = 1; day <= 7; day += 1) {
+      const body = await checkin(day);
+      assert.equal(body.ok, true);
+      assert.equal(body.streakBonusPoints, 0);
+      assert.equal(body.streakDays, Math.min(day, 2));
+    }
+    // The days arrive: the bonuses come with the next check-in, once
+    today = '2027-01-08';
+    const later = await checkin(8);
+    assert.deepEqual([later.streakDays, later.streakBonusPoints], [8, 130]);
+    assert.equal((await checkin(9)).streakBonusPoints, 0);
   } finally {
     db.close();
   }

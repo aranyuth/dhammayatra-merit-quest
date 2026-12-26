@@ -1,0 +1,479 @@
+/* หน้าหลักลานแสง: คืนเดียวต่อเนื่องทั้งหน้า ไม่ใช่กองการ์ด สีจากโทเคนใน court.css และ :root เท่านั้น */
+.hub {
+  /* ชดเชย px-4 pt-4 ของ <main> และ pb-28 ของแอป ให้ท้องฟ้าเต็มจอไปจนหลังแถบล่าง */
+  margin: -1rem -1rem -7rem;
+  /* แถบล่างสูงราว 4.75rem โคมกลางแถบโผล่ขึ้นมาอีก บรรทัดสุดท้ายต้องเลื่อนพ้นโคมได้ */
+  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  overflow-x: clip;
+  background: linear-gradient(180deg, var(--court-ground) 0, var(--court-ground) 20rem, var(--court-surface) 46rem, var(--court-ground) 100%);
+  scroll-margin-top: 4.5rem;
+}
+.hub h2,
+.hub h3,
+.hub h4,
+.hub-today h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.hub h3 { font-size: 1.25rem; }
+.hub h3 small, .hub h4 small { font-family: var(--font-sans); font-weight: 500; font-size: 0.9375rem; color: var(--court-ink-soft); }
+.hub-place { display: inline-block; white-space: pre; }
+.hub section > p,
+.hub section > div > p { font-size: 1rem; line-height: 1.55; }
+.hub section { padding-inline: 1.25rem; }
+
+/* ปุ่ม */
+.hub-btn {
+  min-height: 48px;
+  padding: 0.5rem 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+.hub-btn svg,
+.hub-ghost-btn svg,
+.hub-icon-btn svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.hub-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.5rem 1.125rem;
+  border: 1.5px solid var(--court-flame-soft);
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--court-flame-soft);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+.hub-ghost-btn:hover { background: var(--court-surface-high); }
+.hub-ghost-btn:active { transform: translateY(2px); background: var(--court-line); }
+.hub :is(button, canvas):focus-visible,
+.hub-sheet button:focus-visible,
+.hub-today button:focus-visible,
+.fin button:focus-visible {
+  outline: 3px solid var(--court-spark);
+  outline-offset: 3px;
+}
+.hub-strip button:focus-visible { outline-offset: -3px; border-radius: 14px; }
+.hub button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ภาพแห่งแสง: ชื่ออยู่ซ้าย ภาพอยู่ขวา บนฟ้าผืนเดียว */
+.hub .hub-picture { position: relative; display: flex; min-height: clamp(120px, 24svh, 280px); padding: 0; }
+.hub .hub-picture-bare { min-height: 120px; }
+/* ข้อความอยู่ในสายปกติ ฟ้าสูงตามข้อความ อักษรใหญ่จึงไม่ทับแถบวัน */
+.hub-picture header { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; padding: 0.375rem 1.25rem 0.5rem; pointer-events: none; }
+.hub-picture header > :not(:first-child) { width: 44%; }
+.hub-picture h2 { margin-top: auto; }
+.hub-picture header > :last-child { margin-bottom: auto; }
+.hub-picture header p { font-size: 0.875rem; line-height: 1.4; color: var(--court-ink-soft); }
+.hub-picture h2 { font-size: 1.5rem; line-height: 1.25; }
+.hub-picture .hub-picture-note { margin-top: 0.25rem; text-wrap: balance; color: var(--court-ink); }
+@media (max-width: 374px) {
+  .large-text-mode .hub-picture header > :not(:first-child) { width: 48%; }
+  .large-text-mode .hub-picture h2 { font-size: 1.125rem; line-height: 1.2; }
+  .large-text-mode .hub-picture header { padding-block: 0.25rem 0; }
+  .large-text-mode .hub-picture .hub-picture-note { margin-top: 0; line-height: 1.3; }
+}
+.hub-named { color: var(--court-flame-soft); animation: hub-name 900ms ease-out; }
+.hub-picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* แถบวัน */
+.hub-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 1.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.hub-strip::-webkit-scrollbar { display: none; }
+.hub-strip button { position: relative; flex: none; display: grid; place-items: center; width: max(52px, 3.25rem); height: max(56px, 3.5rem); cursor: pointer; }
+.hub-day-ring {
+  display: grid;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 50%;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 1rem;
+  background:
+    radial-gradient(closest-side, var(--court-surface) 82%, transparent 84%),
+    conic-gradient(var(--court-flame) calc(var(--share) * 360deg), var(--court-surface-high) 0);
+  transition: transform 160ms ease;
+}
+.hub-strip button:hover .hub-day-ring { transform: scale(1.06); }
+.hub-strip button:active .hub-day-ring { transform: scale(0.94); }
+.hub-strip [aria-pressed='true'] .hub-day-ring {
+  transform: scale(1.14);
+  color: var(--court-ground);
+  background: var(--court-flame-soft);
+  box-shadow: 0 0 0 3px var(--court-surface), 0 0 0 5px var(--court-flame-soft);
+}
+.hub-day-spark { position: absolute; top: 1px; right: 2px; width: 1rem; height: 1rem; color: var(--court-spark); }
+.hub-strip-ahead { display: flex; flex: none; align-items: center; gap: 0.625rem; padding-left: 0.5rem; }
+.hub-strip-ahead i { width: 5px; height: 5px; border-radius: 50%; background: var(--court-line); }
+.hub-strip-ahead .hub-env { width: 2.5rem; }
+
+.hub-strip [aria-pressed='true'] .hub-day-spark { top: -5px; right: -4px; }
+
+/* ลานของวัน */
+.hub .hub-day { padding-top: 0.25rem; text-align: center; animation: hub-in 260ms ease-out; }
+.hub-day h3 { font-size: 1.375rem; }
+.hub-day h3 small { margin-right: 0.25rem; font-weight: 600; font-size: 1rem; }
+.hub-twist { margin: 0.25rem auto 0; max-width: 24rem; text-wrap: balance; }
+.hub .hub-notes { display: flex; align-items: center; justify-content: center; gap: 0.375rem; margin-top: 0.5rem; font-size: 0.9375rem; }
+.hub-new { font-weight: 700; color: var(--court-friend); }
+.hub-new svg { width: 1.75rem; }
+.hub-courts { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; margin-top: 0.375rem; padding-bottom: 0.625rem; }
+.hub-courts > svg { position: absolute; inset: 18% 0 auto; width: 100%; height: 44%; fill: none; stroke: var(--court-petal); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 0 11; opacity: 0.75; }
+.hub-courts > svg path { vector-effect: non-scaling-stroke; }
+.hub-courts button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.375rem 0.125rem; border-radius: 16px; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; cursor: pointer; transition: transform 160ms ease; }
+/* โจทย์ผีเสื้อ: เงาจาง = มีอะไรรออยู่เมื่อสว่างทั้งลาน ตัวโปร่งในวง = ลองเล่นได้ ตัวเต็ม = ทำได้แล้ว */
+.hub-side { position: absolute; top: -0.625rem; right: -0.125rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; }
+.hub-side svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: var(--court-friend); stroke-width: 1.75; }
+.hub-side[data-state='far'] svg { fill: var(--court-ink-soft); stroke: none; opacity: 0.45; rotate: -14deg; }
+.hub-side[data-state='ready'],
+.hub-side[data-state='done'] { background: var(--court-surface); box-shadow: 0 0 0 2px var(--court-friend); }
+.hub-side[data-state='done'] { background: var(--court-friend); }
+.hub-side[data-state='done'] svg { fill: var(--court-surface); stroke: var(--court-surface); }
+/* ก้าวเบาต่อท้ายดวงไฟ: เส้นโปร่ง = ยังเบากว่านี้ได้ ทึบ = ได้แล้ว */
+.hub-leaf { width: 1.125rem; height: 1.125rem; fill: none; stroke: var(--court-ink-soft); stroke-width: 2; }
+.hub-leaf[data-done] { fill: var(--court-friend); stroke: var(--court-surface); stroke-width: 1.25; }
+.hub-marks { display: grid; justify-items: center; gap: 0.375rem; margin-top: 0.5rem; }
+.hub-marks small { font-size: 0.9375rem; color: var(--court-ink-soft); text-wrap: balance; }
+.hub-marks p { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1rem; font-size: 1rem; font-weight: 600; }
+.hub-marks p > span { display: inline-flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
+.hub-marks svg, .hub-marks-full svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--court-friend); stroke-width: 1.75; }
+.hub-marks .hub-marks-full, .hub-book .hub-marks-full { display: flex; align-items: center; justify-content: center; gap: 0.375rem; font-weight: 700; color: var(--court-friend); }
+.hub-marks-full svg { fill: var(--court-friend); stroke: var(--court-surface); }
+.hub-day-leaf { position: absolute; top: 0; right: 1px; width: 1.125rem; height: 1.125rem; fill: var(--court-friend); stroke: var(--court-surface); stroke-width: 1.5; }
+.hub-strip [aria-pressed='true'] .hub-day-leaf { top: -6px; right: -5px; }
+.hub-side-name { display: grid; justify-items: center; font-size: 1rem; color: var(--court-friend); white-space: nowrap; }
+.hub-held { color: var(--court-flame-soft); }
+.hub-courts button:nth-of-type(1) { translate: 0 0.875rem; }
+.hub-courts button:nth-of-type(3) { translate: 0 0.5rem; }
+.hub-courts button:hover { transform: translateY(-3px); }
+.hub-courts button:active { transform: scale(0.96); }
+.hub-plan { height: 5.25rem; max-width: 100%; border-radius: 10px; background: var(--court-surface); box-shadow: 0 0 0 5px var(--court-surface); }
+.hub-court-next .hub-plan { box-shadow: 0 0 0 4px var(--court-surface), 0 0 0 6px var(--court-flame-soft), 0 0 26px 4px var(--court-flame); }
+.hub-plan-tile { fill: var(--court-tile); }
+.hub-plan-water { fill: var(--court-water); }
+.hub-plan-garden { fill: var(--court-garden); }
+.hub-plan-fog { fill: var(--court-line); }
+.hub-plan-lamp { fill: none; stroke: var(--court-ink-soft); stroke-width: 0.1; }
+.hub-plan-lamp-on { fill: var(--court-flame-soft); }
+.hub-plan-halo { fill: var(--court-flame); opacity: 0.35; }
+.hub-plan-lotus { fill: var(--court-lotus); }
+.hub-plan-bud { fill: none; stroke: var(--court-lotus); stroke-width: 0.1; }
+.hub-plan-gate { fill: none; stroke: var(--court-petal); stroke-width: 0.17; }
+.hub-flames { display: flex; align-items: center; gap: 0.125rem; margin-top: 0.375rem; }
+.hub-flames > * { flex: none; }
+.hub-flame { width: 1.125rem; fill: none; stroke: var(--court-ink-soft); stroke-width: 1.6; }
+.hub-flame-on { fill: var(--court-flame); stroke: var(--court-flame-soft); }
+.hub-play { width: min(100%, 20rem); margin-top: 0.5rem; min-height: 54px; font-size: 1.1875rem; }
+.hub-spark-line { color: var(--court-spark); }
+.hub-spark-line svg { width: 1.125rem; animation: hub-glint 3.4s ease-in-out infinite; }
+.hub-spark-found svg { animation: none; }
+
+.hub-deed { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 0.875rem; margin-top: 0.625rem; text-align: left; }
+.hub-deed-head, .hub-deed-wide { grid-column: 1 / -1; }
+.hub-deed-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; white-space: nowrap; }
+.hub-deed-head > span { flex: 1 0 9.5rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.hub-deed-head small { font-size: 0.875rem; color: var(--court-ink-soft); }
+.hub-deed-head svg { flex: 0 1 6rem; min-width: 4rem; overflow: visible; }
+.hub-thread { fill: none; stroke: var(--court-line); stroke-width: 1.5; }
+.hub-knot { fill: var(--court-surface); stroke: var(--court-flame); stroke-width: 1.4; }
+.hub-knot-on { fill: var(--court-flame); stroke: var(--court-flame-soft); stroke-width: 1.4; filter: drop-shadow(0 0 5px var(--court-flame)); }
+.hub-deed h4 { font-size: 1.25rem; color: var(--court-flame-soft); }
+.hub-deed > p { text-wrap: balance; }
+.hub-deed .hub-ghost-btn { white-space: nowrap; padding-inline: 0.875rem; }
+.hub-vow { display: flex; align-items: center; gap: 0.375rem; color: var(--court-friend); }
+.hub-vow svg { width: 1.25rem; height: 1.25rem; stroke-width: 3; }
+/* ความดีเป็นสิ่งที่ทำต่อ: ประโยคตัวใหญ่ ปุ่มทองเต็มแถว */
+.hub-deed[data-first] { margin-bottom: 1rem; }
+.hub-deed[data-first] > :is(p, button) { grid-column: 1 / -1; justify-self: center; text-align: center; }
+.hub-deed[data-first] > p { font-size: 1.125rem; font-weight: 600; }
+/* อักษรใหญ่บนจอแคบ: ปุ่มลงมาอยู่ใต้ประโยค */
+@media (max-width: 374px) { .large-text-mode .hub-deed > * { grid-column: 1 / -1; } }
+
+/* ภาพถ่ายจริงของวัน: มืดอยู่ก่อน แต่ละลานจุดแสงให้หนึ่งส่วน ขอบแสงฟุ้งเข้าไปในส่วนข้าง ๆ */
+.hub-photo { margin-top: 0.25rem; }
+/* ภาพทั้งใบย่ออยู่ข้างข้อความ กางเต็มความกว้างตอนเพิ่งครบสามลาน หรือเมื่อแตะ */
+.hub-photo[data-open='false'] { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: 0.875rem; margin-top: 0.75rem; text-align: left; }
+.hub-photo[data-open='false'] .hub-photo-lamps { bottom: 0.375rem; }
+.hub-photo[data-open='false'] .hub-photo-lamps img { height: 2.25rem; }
+.hub-photo[data-open='false'] figcaption { padding-top: 0; }
+/* เต็มภาพ 3:2 ตามไฟล์เสมอ ห้ามครอบตัด ศีรษะพระและผู้คนต้องอยู่ครบ */
+.hub-photo-frame { position: relative; overflow: hidden; aspect-ratio: 3 / 2; border-radius: 4px; background: var(--court-ground); isolation: isolate; }
+button.hub-photo-frame { display: block; width: 100%; cursor: pointer; }
+.hub-photo-more { display: grid; place-items: center; position: absolute; right: 0.25rem; bottom: 0.25rem; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--court-ground); color: var(--court-ink); }
+.hub-photo-more svg { width: 1rem; height: 1rem; }
+.hub-photo-frame > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hub-photo-dark { filter: brightness(0.16) saturate(0.2) blur(6px); transform: scale(1.06); }
+.hub-photo-part { opacity: 0; transition: opacity 900ms ease-in-out; }
+.hub-photo-part[data-on='true'] { opacity: 1; }
+.hub-photo-part-0 { -webkit-mask-image: linear-gradient(90deg, currentColor 33.4%, transparent 48%); mask-image: linear-gradient(90deg, currentColor 33.4%, transparent 48%); }
+.hub-photo-part-1 { -webkit-mask-image: linear-gradient(90deg, transparent 19%, currentColor 33.3%, currentColor 66.7%, transparent 81%); mask-image: linear-gradient(90deg, transparent 19%, currentColor 33.3%, currentColor 66.7%, transparent 81%); }
+.hub-photo-part-2 { -webkit-mask-image: linear-gradient(90deg, transparent 52%, currentColor 66.6%); mask-image: linear-gradient(90deg, transparent 52%, currentColor 66.6%); }
+.hub-photo-lamps { position: absolute; inset: auto 0 0.5rem; display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; }
+.hub-photo-lamps img { width: auto; height: 3.5rem; opacity: 0.6; transition: opacity 900ms ease; }
+.hub-photo-lamps [data-off='true'] { opacity: 0; }
+.hub-photo-sweep { position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; background: linear-gradient(100deg, transparent 30%, var(--court-flame) 46%, var(--court-flame-soft) 50%, var(--court-flame) 54%, transparent 70%); }
+.hub-photo[data-sweep='true'] .hub-photo-sweep { animation: hub-sweep 1200ms ease-in-out; }
+.hub-photo figcaption { padding-top: 0.375rem; font-size: 1rem; line-height: 1.45; text-wrap: balance; }
+.hub-photo strong { display: block; font-family: var(--font-display); color: var(--court-flame-soft); }
+.hub-photo small { display: block; font-size: 0.875rem; color: var(--court-ink-soft); }
+
+/* พรุ่งนี้เป็นเงา */
+.hub-ahead { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 1rem; margin-top: 0.75rem; padding-block: 0.125rem; background: linear-gradient(90deg, var(--court-line), transparent 85%); }
+.hub-shadow { width: 100%; color: var(--court-ground); filter: blur(1.2px) drop-shadow(0 0 9px var(--court-ink-soft)); }
+
+/* ลานลับ */
+.hub-gate { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.875rem; margin-top: 0.75rem; }
+.hub-gate > svg { width: 100%; overflow: visible; }
+.hub-gate .hub-ghost-btn { white-space: nowrap; padding-inline: 0.875rem; }
+.hub-gate-frame { fill: var(--court-surface-high); stroke: var(--court-line); stroke-width: 2; }
+.hub-gate-door { fill: var(--court-ground); }
+.hub-gate-open .hub-gate-door { fill: var(--court-spark); opacity: 0.32; }
+.hub-gate-open .hub-gate-frame { stroke: var(--court-spark); filter: drop-shadow(0 0 10px var(--court-spark)); }
+.hub-key { fill: none; stroke: var(--court-ink-soft); stroke-width: 1.2; }
+.hub-key-on { fill: var(--court-spark); filter: drop-shadow(0 0 5px var(--court-spark)); }
+.hub-door { min-width: 3.75rem; min-height: 48px; padding: 0.375rem 0.25rem 0.125rem; border-radius: 1.75rem 1.75rem 8px 8px; font-family: var(--font-num); font-weight: 700; line-height: 1.25; background: var(--court-surface-high); color: var(--court-spark); box-shadow: inset 0 0 0 1.5px var(--court-spark); cursor: pointer; transition: transform 140ms ease; }
+.hub-door small { display: block; font-family: var(--font-sans); font-weight: 500; font-size: 0.875rem; line-height: 1.1; }
+.hub-door:hover { background: var(--court-line); }
+.hub-door:active { transform: scale(0.95); }
+.hub-door-now { background: var(--court-spark); color: var(--court-ground); box-shadow: 0 0 14px var(--court-spark); }
+.hub-door-now:hover { background: var(--court-ink); }
+.hub-gate-row { margin-top: 0.75rem; }
+.hub-gate-row > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr)); gap: 0.5rem; margin-top: 0.25rem; white-space: nowrap; }
+.hub-gate-row .hub-door { min-width: 48px; padding-inline: 0; }
+
+.hub-walk { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.875rem; margin-top: 0.75rem; }
+.hub-walk > svg:first-child { width: 100%; height: 3rem; box-shadow: none; color: var(--court-flame-soft); }
+.hub-walk h3 { white-space: nowrap; }
+.hub-walk .hub-ghost-btn { white-space: nowrap; padding-inline: 0.875rem; }
+@media (max-width: 374px) { .hub-walk { column-gap: 0.625rem; } .hub-walk .hub-ghost-btn svg { display: none; } }
+/* อักษรใหญ่บนจอแคบ: ปุ่มลงมาอยู่ใต้ข้อความ */
+@media (max-width: 374px) { .large-text-mode .hub-walk .hub-ghost-btn { grid-column: 1 / -1; } }
+
+/* เลือกแบบลาน */
+.hub-ideas-toggle { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.375rem; min-height: 48px; font-weight: 600; text-align: left; color: var(--court-ink); cursor: pointer; }
+.hub-ideas-toggle:hover { color: var(--court-flame-soft); }
+.hub-ideas-toggle:active { background: var(--court-surface-high); }
+.hub-ideas-toggle svg { width: 1.25rem; transition: rotate 200ms ease; }
+.hub-ideas-toggle[aria-expanded='true'] svg { rotate: 180deg; }
+.hub-ideas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 0.75rem; }
+.hub-ideas button { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; width: 100%; min-height: max(56px, 3.5rem); border-bottom: 1px solid var(--court-line); font-weight: 700; line-height: 1.3; text-align: left; cursor: pointer; transition: background-color 140ms ease, transform 100ms ease; }
+.hub-ideas button:hover { background: var(--court-surface-high); }
+.hub-ideas button:active { transform: translateY(1px); background: var(--court-line); }
+.hub-ideas svg { width: 100%; color: var(--court-ink-soft); }
+.hub-ideas small { display: block; font-weight: 500; font-size: 0.875rem; color: var(--court-ink-soft); }
+.hub-ideas img { width: auto; height: 2.5rem; }
+@media (max-width: 374px) { .hub-ideas { column-gap: 0.5rem; } .hub-ideas button { grid-template-columns: 1.75rem minmax(0, 1fr) auto; gap: 0.375rem; } .large-text-mode .hub-ideas { grid-template-columns: minmax(0, 1fr); } }
+
+/* สิ่งที่ทำต่อได้: พับไว้จนครบสามลาน */
+.hub section.hub-more { margin-top: 0.75rem; padding-inline: 0; border-top: 1.5px solid var(--court-line); }
+.hub-more > h3 button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: max(48px, 3.125rem); padding-inline: 1.25rem; font-size: 1.125rem; font-weight: 700; text-align: left; cursor: pointer; }
+.hub-more > h3 button:hover { color: var(--court-flame-soft); }
+.hub-more > h3 button:active { background: var(--court-surface-high); }
+.hub-more > h3 svg { width: 1.5rem; transition: rotate 200ms ease; }
+.hub-more [aria-expanded='true'] > svg { rotate: 180deg; }
+.hub-more > div { padding-bottom: 0.75rem; }
+.hub-more > div > section:first-child { margin-top: 0; }
+.hub-more + .hub-folds { margin-top: 0; }
+
+/* โคมจากลานเดินเล่น: ยืนเรียงที่ขอบล่างของภาพแห่งแสง */
+.hub-lamps { position: absolute; left: 1.25rem; bottom: 0.25rem; z-index: 1; display: flex; gap: 0.125rem; pointer-events: none; }
+.hub-lamps img { width: auto; height: 1.75rem; filter: drop-shadow(0 0 5px var(--court-flame)); }
+.hub-picture:has(.hub-lamps) header { padding-bottom: 2rem; }
+
+/* แถวพับ */
+/* ปิดอยู่: สองแถวพับวางคู่กัน เปิดแล้วเนื้อหากางเต็มความกว้างข้างใต้ */
+.hub-folds { display: flex; flex-wrap: wrap; margin-top: 0.625rem; border-block: 1.5px solid var(--court-line); }
+.hub .hub-fold { display: contents; }
+.hub-folds:has([aria-expanded='true']) { margin-bottom: 2rem; }
+.hub-fold h3 { scroll-margin-top: 4.75rem; flex: 1 1 auto; padding-inline: 1.25rem; box-shadow: 0 0 0 0.75px var(--court-line); }
+.hub-fold > div { order: 1; flex: 1 1 100%; min-width: 0; padding-inline: 1.25rem; }
+.hub-fold h3 button { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: max(48px, 3.125rem); font-size: 1.125rem; font-weight: 700; text-align: left; cursor: pointer; }
+.hub-fold h3 button:hover { color: var(--court-flame-soft); }
+.hub-fold h3 button:active { background: var(--court-surface-high); }
+.hub-fold h3 span { color: var(--court-spark); }
+.hub-fold h3 svg { width: 1.5rem; margin-left: auto; transition: rotate 200ms ease; }
+.hub-fold [aria-expanded='true'] svg { rotate: 180deg; }
+
+/* สมุดแสงจิ๋ว */
+.hub-book { padding-bottom: 1.25rem; text-align: center; }
+.hub-book ul { display: grid; align-items: center; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.25rem 0; max-width: 24rem; margin: 0.75rem -0.5rem 1rem; }
+@media (min-width: 25rem) { .hub-book ul { margin-inline: auto; } }
+.hub-book li { position: relative; }
+.hub-book li > img { position: absolute; inset: 2px 2px auto; width: calc(100% - 4px); height: auto; aspect-ratio: 3 / 2; border-radius: 3px; }
+.hub-book li > :not(img) { position: relative; display: grid; place-items: center; width: 100%; min-height: max(52px, 3.25rem); border-radius: 12px; }
+.hub-book li svg { grid-area: 1 / 1; width: 2.875rem; color: var(--court-surface-high); }
+.hub-book li > * > :last-child { z-index: 1; grid-area: 1 / 1; font-weight: 700; font-size: 0.875rem; line-height: 1; color: var(--court-ink-soft); }
+.hub-book li button { cursor: pointer; transition: transform 140ms ease; }
+.hub-book li button:hover { transform: scale(1.08); }
+.hub-book li button:active { transform: scale(0.94); }
+.hub-book li button:not(.hub-slot-found) svg { color: var(--court-line); }
+.hub-book li button:not(.hub-slot-found) > :last-child { color: var(--court-ink); }
+.hub-book .hub-slot-found svg { color: var(--court-spark); filter: drop-shadow(0 0 7px var(--court-spark)); }
+.hub-book .hub-slot-found > :last-child { color: var(--court-ground); }
+/* วันที่ได้ภาพแล้ว: ภาพเต็มใบอยู่บน เลขวันกับดาวอยู่ใต้ภาพ ไม่ทับหน้าใคร */
+.hub-book .hub-slot-photo > :not(img) { display: flex; align-items: flex-end; justify-content: center; gap: 0.25rem; min-height: max(60px, 3.875rem); padding-bottom: 0.125rem; }
+.hub-book .hub-slot-photo svg { width: 1rem; }
+.hub-book .hub-slot-photo .hub-slot-found > :last-child { color: var(--court-spark); }
+.hub-arch { width: 0.625rem; height: 0.8125rem; border: 2px solid currentColor; border-bottom: 0; border-radius: 0.4rem 0.4rem 0 0; }
+
+/* โจทย์แถมที่ได้แล้ว: เลขเดียวข้างจำนวนแสงจิ๋ว */
+.hub-fold h3 .hub-wings { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.5rem; color: var(--court-friend); }
+.hub-fold h3 .hub-wings svg { width: 1.125rem; margin: 0; rotate: none; }
+.hub-wings-row { display: grid; justify-items: center; gap: 0.5rem; margin-top: 1rem; }
+.hub-wings-row p { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: 600; color: var(--court-friend); }
+.hub-wings-row p svg { flex: none; width: 1.25rem; height: 1.25rem; }
+
+/* ซองวันที่ 31 */
+.hub-last { padding-block: 0.5rem 1.5rem; text-align: center; }
+.hub-env { width: 9.5rem; margin-inline: auto; overflow: visible; }
+.hub-env-body { fill: var(--court-surface-high); stroke: var(--court-flame-soft); stroke-width: 2; }
+.hub-env-flap { fill: var(--court-line); stroke: var(--court-flame-soft); stroke-width: 2; stroke-linejoin: round; }
+.hub-env-fold { fill: none; stroke: var(--court-flame-soft); stroke-width: 2; stroke-linejoin: round; }
+.hub-env-seal { fill: var(--court-flame); }
+.hub-env-lotus { fill: var(--court-ground); }
+.hub-last p + .hub-btn, .hub-last .hub-btn { margin-top: 0.75rem; min-width: 12rem; }
+.hub-last-how { color: var(--court-ink-soft); }
+.hub-last-ready .hub-env { animation: hub-float 3.6s ease-in-out infinite; }
+
+/* แผ่นคำสอน */
+.hub-veil { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; background: color-mix(in srgb, var(--rbk-ink) 72%, transparent); animation: hub-fade 160ms ease-out; }
+.hub-sheet { width: 100%; max-width: 28rem; max-height: 92dvh; overflow-y: auto; padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--court-surface); animation: hub-rise 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hub-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; font-weight: 700; color: var(--court-spark); }
+.hub-icon-btn { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; color: var(--court-ink); cursor: pointer; }
+.hub-icon-btn:hover { background: var(--court-surface-high); }
+.hub-icon-btn:active { transform: scale(0.94); }
+.hub-teach-img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(92dvh - 6rem); margin-inline: auto; border-radius: 16px; background: var(--court-surface-high); }
+.hub-teach-title { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.35; text-align: center; color: var(--court-flame-soft); }
+.hub-teach-body { margin-top: 0.875rem; font-size: 1.125rem; line-height: 1.7; text-align: center; }
+.hub-teach-body span { display: block; text-wrap: balance; }
+.hub-teach-by { margin-top: 1rem; font-size: 0.9375rem; text-align: center; color: var(--court-ink-soft); }
+.hub-teach-by span { display: block; }
+.hub-teach { animation: hub-teach-in 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hub-sheet.has-foot { padding-bottom: 0; }
+.has-foot .hub-teach-img { max-height: calc(92dvh - 10rem - env(safe-area-inset-bottom)); }
+.hub-sheet-foot { position: sticky; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; margin-inline: -1.25rem; padding: 0.75rem 1.25rem max(1rem, env(safe-area-inset-bottom)); background: var(--court-surface); }
+.hub-sheet-foot .hub-btn { min-height: 52px; font-size: 1.125rem; }
+.hub-sheet-foot button { padding-inline: 0.75rem; white-space: nowrap; }
+.hub-sheet-foot button:disabled { opacity: 0.5; cursor: not-allowed; }
+.hub-sheet-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; min-height: 12rem; text-align: center; }
+
+/* รายการคำสอนที่พบแล้ว */
+.hub-sheet-head h2 { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.3; }
+.hub-found > li { border-bottom: 1px solid var(--court-line); }
+.hub-found button, .hub-found-dark { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; width: 100%; min-height: 56px; padding-block: 0.625rem; text-align: left; }
+.hub-found button { cursor: pointer; }
+.hub-found button:hover { background: var(--court-surface-high); }
+.hub-found button:active { background: var(--court-line); }
+.hub-found svg { width: 1.5rem; color: var(--court-spark); }
+.hub-found strong { display: block; font-family: var(--font-display); font-size: 1.125rem; line-height: 1.35; color: var(--court-flame-soft); }
+.hub-found small { display: block; font-size: 0.9375rem; line-height: 1.5; color: var(--court-ink-soft); }
+.hub-found .hub-found-at { color: var(--court-spark); }
+.hub-found-dark { color: var(--court-ink-soft); }
+.hub-found-dark svg { color: var(--court-line); }
+.hub-found-ahead { padding-block: 1rem 0.5rem; text-align: center; color: var(--court-ink-soft); }
+.hub-found-off { display: grid; justify-items: center; gap: 0.75rem; padding-block: 0.5rem 1rem; text-align: center; }
+
+/* การ์ดวันนี้ (แท็บเส้นทาง) */
+.hub-today { display: grid; grid-template-columns: 42% minmax(0, 1fr); align-items: center; overflow: hidden; min-height: 9.5rem; max-height: 190px; border: 2px solid var(--rbk-ink); border-radius: 20px; box-shadow: 0 4px 0 var(--rbk-ink); }
+.hub-today-pic { position: relative; align-self: stretch; min-height: 48px; cursor: pointer; }
+.hub-today-pic canvas { width: 100%; height: 100%; min-height: 9.25rem; max-height: 186px; }
+.hub-today-pic img { position: absolute; left: 50%; bottom: 0.375rem; width: auto; height: 6.5rem; translate: -50% 0; }
+.hub-today-pic:hover { background: color-mix(in srgb, var(--court-ink) 8%, transparent); }
+.hub-today-body { padding: 0.75rem 0.875rem 0.875rem 0; }
+.hub-today h2 { font-size: 1.25rem; }
+.hub-today p { font-size: 0.9375rem; line-height: 1.4; }
+.hub-today .hub-btn { width: 100%; margin-top: 0.625rem; padding-inline: 0.5rem; }
+
+/* แถบโหมดทดลอง */
+.hub-lab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem 0.75rem; padding: 0.5rem 0.75rem; border: 2px dashed var(--rbk-ink); border-radius: 14px; background: var(--rbk-gold-soft); color: var(--rbk-ink); }
+.hub-lab p { display: flex; align-items: center; gap: 0.375rem; flex: 1 1 12rem; font-size: 0.875rem; font-weight: 700; line-height: 1.35; }
+.hub-lab svg { width: 1.125rem; height: 1.125rem; flex: none; }
+.hub-lab > div { display: flex; align-items: center; gap: 0.25rem; }
+.hub-lab :is(button, select) { min-width: 48px; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--rbk-ink); background: var(--rbk-surface); font-size: 1rem; font-weight: 700; cursor: pointer; }
+.hub-lab button { display: grid; place-items: center; }
+.hub-lab select { padding-inline: 0.5rem; }
+.hub-lab :is(button, select):hover:not(:disabled) { background: var(--rbk-sky-soft); }
+.hub-lab button:active:not(:disabled) { transform: translateY(1px); }
+.hub-lab button:disabled { opacity: 0.45; cursor: not-allowed; }
+.hub-lab :is(button, select):focus-visible { outline: 3px solid var(--rbk-navy); outline-offset: 2px; }
+
+/* ฉากวันที่ 31 */
+.fin { position: fixed; inset: 0; z-index: 75; overflow: hidden; background: var(--court-ground); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fin > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.fin-close { position: absolute; top: max(0.5rem, env(safe-area-inset-top)); right: 0.5rem; z-index: 2; background: var(--court-surface); }
+.fin-hud { position: absolute; inset: auto 0 0; padding: 4rem 1.25rem max(1rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--court-ground) 88%, transparent) 4rem, var(--court-ground) 9rem); transition: opacity 700ms ease; }
+.fin-hud > button { pointer-events: auto; }
+.fin-day { min-height: 4.25rem; }
+.fin-day small { display: block; font-size: 1rem; font-weight: 600; color: var(--court-ink-soft); }
+.fin-day strong { display: block; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.35; animation: hub-fade 320ms ease-out; }
+.fin-pad { position: relative; display: grid; place-items: center; width: 8.5rem; height: 8.5rem; margin-top: 0.25rem; border-radius: 50%; touch-action: none; cursor: pointer; }
+.fin-pad::before { content: ''; position: absolute; inset: 0.25rem; border-radius: 50%; background: radial-gradient(circle, var(--court-surface-high), transparent 72%); }
+.fin-pad svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3; }
+.fin-pad circle:first-child { stroke: var(--court-line); }
+.fin-pad circle:last-child { stroke: var(--court-flame-soft); stroke-linecap: round; }
+.fin-pad img { position: relative; height: 6.25rem; width: auto; pointer-events: none; transition: transform 400ms ease; }
+.fin-pad:hover img { transform: scale(1.03); }
+.fin[data-run='true'] .fin-pad img { transform: scale(0.95); }
+.fin[data-run='true'] .fin-pad::before { animation: fin-breathe 3.2s ease-in-out infinite; background: radial-gradient(circle, var(--court-flame), transparent 70%); }
+.fin-side { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.fin-side button { pointer-events: auto; }
+.fin-hint { margin-block: 0.5rem 0.625rem; font-size: 1rem; line-height: 1.45; text-wrap: balance; }
+/* จอเตี้ย: วางแผงกดค้างเป็นแถวเดียว ให้ภาพได้พื้นที่มากที่สุด */
+@media (max-height: 700px) {
+  .fin-hud { padding: 1.75rem 0.75rem max(0.75rem, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: 0 0.75rem; background: linear-gradient(transparent, var(--court-ground) 2.5rem); }
+  .fin-day { grid-column: 1 / -1; min-height: 3.75rem; }
+  .fin-pad { width: 6.25rem; height: 6.25rem; }
+  .fin-pad img { height: 4.5rem; }
+  .fin-side { align-self: center; }
+  .fin-side button { width: 100%; padding-inline: 0.25rem; white-space: nowrap; }
+  .fin-side button svg { display: none; }
+  .fin-hint { min-height: 2.9em; margin-block: 0 0.375rem; }
+}
+.fin[data-phase='end'] .fin-hud, .fin[data-phase='reveal'] .fin-hud { opacity: 0; visibility: hidden; transition: opacity 500ms ease, visibility 0s 500ms; }
+.fin-friends { position: absolute; inset: auto 1.25rem max(2.5rem, env(safe-area-inset-bottom)); text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; line-height: 1.4; text-wrap: balance; color: var(--court-friend); animation: hub-fade 700ms ease-out; pointer-events: none; }
+@media (max-height: 700px) { .fin-friends { bottom: 0.5rem; font-size: 1.125rem; line-height: 1.3; } }
+.fin-end { position: absolute; inset: 44dvh 0 0; overflow-y: auto; padding: 2.5rem 1.25rem max(1.5rem, env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(transparent, color-mix(in srgb, var(--court-ground) 70%, transparent) 6rem); animation: fin-end 1100ms ease-out both; -webkit-mask-image: linear-gradient(transparent, currentColor 2.25rem); mask-image: linear-gradient(transparent, currentColor 2.25rem); }
+.fin-more { position: absolute; inset: auto 0 0; display: grid; place-items: end center; height: 8rem; padding-bottom: max(0.625rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--court-ground) 72%); pointer-events: none; animation: hub-fade 400ms ease-out; }
+.fin-more button { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 48px; padding: 0.25rem 1.125rem; border: 1.5px solid var(--court-line); border-radius: 999px; background: var(--court-surface-high); font-family: var(--font-display); font-weight: 700; font-size: 1rem; line-height: 1.25; color: var(--court-ink); cursor: pointer; pointer-events: auto; }
+.fin-more button:hover { background: var(--court-line); }
+.fin-more button:active { transform: translateY(1px); }
+.fin-more svg { width: 1.25rem; height: 1.25rem; }
+.fin-end h2 { font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1.25; color: var(--court-flame-soft); }
+.fin-end dl { margin: 0.75rem auto 0; max-width: 22rem; }
+.fin-end dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; }
+.fin-end dt { font-size: 1.0625rem; text-align: left; }
+.fin-end dd { font-family: var(--font-num); font-weight: 800; font-size: 1.625rem; color: var(--court-flame-soft); font-variant-numeric: tabular-nums; }
+.fin-teach { margin-top: 1.25rem; }
+.fin-actions { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; margin-top: 1.25rem; }
+
+@keyframes hub-sweep { 0% { opacity: 0; transform: translateX(-70%); } 25%, 70% { opacity: 0.6; } 100% { opacity: 0; transform: translateX(70%); } }
+@keyframes hub-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes hub-fade { from { opacity: 0; } }
+@keyframes hub-rise { from { transform: translateY(40px); opacity: 0; } }
+@keyframes hub-name { from { opacity: 0; letter-spacing: 0.12em; } }
+@keyframes hub-glint { 0%, 70%, 100% { transform: scale(0.8); opacity: 0.55; } 84% { transform: scale(1.2) rotate(20deg); opacity: 1; } }
+@keyframes hub-teach-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes hub-float { 50% { transform: translateY(-6px); } }
+@keyframes fin-breathe { 0%, 100% { transform: scale(0.94); opacity: 0.28; } 50% { transform: scale(1.12); opacity: 0.5; } }
+@keyframes fin-end { from { opacity: 0; transform: translateY(18px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hub *, .hub-veil, .hub-sheet, .hub-teach, .fin *, .hub-spark-line svg { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

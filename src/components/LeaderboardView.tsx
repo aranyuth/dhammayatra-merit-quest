@@ -137,9 +137,9 @@ export function LeaderboardView({
       {/* Header + Segmented Toggle */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#2B3BBA] uppercase">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#2B3BBA]">
             <Trophy className="w-3.5 h-3.5 text-[#FCBD1E]" />
-            <span>RBK MERIT TOURNAMENT</span>
+            <span>กระดานบุญ</span>
           </div>
           <h2 className="font-display text-2xl font-extrabold text-[#172033] mt-0.5">ผลการแข่งขัน</h2>
           <p className="text-xs text-[#525D73]">ธรรมยาตรา {data.totalDays} วัน · RBK VOLUNTEER</p>
@@ -179,7 +179,7 @@ export function LeaderboardView({
       {viewMode === 'daily' && (
         <p
           style={{ animationDelay: '70ms' }}
-          className="-mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold text-ink-soft animate-podium-enter"
+          className="-mt-2 flex items-center justify-center gap-1 text-[0.75rem] font-semibold text-ink-soft animate-podium-enter"
         >
           <Clock className="w-3 h-3 text-amber-700 shrink-0" aria-hidden="true" />
           <span>รอบนับดวงบุญวันใหม่เริ่มเวลา 00:00 น. (เวลาไทย)</span>
@@ -192,12 +192,20 @@ export function LeaderboardView({
         className="rounded-3xl bg-white border-2 border-[#CBD5E1] shadow-[0_6px_0_#CBD5E1] overflow-hidden animate-podium-enter"
       >
         <div className="relative h-[146px] overflow-hidden select-none">
-          <img
-            src="/assets/leaderboard-banner.jpg"
-            alt="ฉากโพเดียมผลการแข่งขันธรรมยาตรา"
-            className="absolute inset-0 w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-sky-700/20 to-transparent pointer-events-none" />
+          {/* ฉากหลัง: ฟ้าจากโทเคน กับโคมประทีปแบบตั้งสองข้าง */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-rbk-sky to-rbk-sky-soft" />
+          {['left-2', 'right-2'].map((side) => (
+            <img
+              key={side}
+              src="/assets/game/lamp-stand-lit.webp"
+              alt=""
+              aria-hidden="true"
+              width={204}
+              height={416}
+              draggable={false}
+              className={`pointer-events-none select-none absolute bottom-3 h-[76px] w-auto ${side}`}
+            />
+          ))}
 
           {/* Top Compact Title & Daily Champion Overlay */}
           <div className="relative z-10 h-full flex flex-col items-center justify-center px-3 pb-4 text-center">
@@ -223,10 +231,10 @@ export function LeaderboardView({
                   className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 -top-6 w-9 h-9 drop-shadow-[0_2px_0_rgba(23,32,51,0.25)] animate-crown-float"
                 />
                 <div className="absolute left-[22%] right-[22%] top-[20%] bottom-[25%] flex flex-col items-center justify-center min-w-0">
-                  <div className="text-[10px] font-extrabold text-amber-800 leading-none">
+                  <div className="text-[0.75rem] font-extrabold text-amber-800 leading-none">
                     {isDaily ? 'แชมป์แผนกวันนี้' : 'แชมป์แผนกพลังบุญ'}
                   </div>
-                  <div className="mt-0.5 max-w-full font-display text-[15px] font-extrabold text-ink leading-tight truncate">
+                  <div className="mt-0.5 max-w-full font-display text-[0.9375rem] font-extrabold text-ink leading-tight truncate">
                     {championDept.teamName}
                   </div>
                 </div>
@@ -235,7 +243,7 @@ export function LeaderboardView({
                 </span>
               </div>
             ) : (
-              <div className="font-display text-base font-extrabold text-[#0F172A] mt-1">
+              <div className="font-display text-base font-extrabold text-[#0F172A] mt-1 px-11 text-balance">
                 ร่วมสร้างพลังบุญประจำวันที่ {data.currentDay}
               </div>
             )}
@@ -259,7 +267,7 @@ export function LeaderboardView({
               <Users className="w-4 h-4 text-[#11A2FC]" />
               <span>อันดับแผนกพลังบุญ</span>
             </h3>
-            <span className="text-[11px] font-semibold text-ink-soft">{isDaily ? 'ดวงบุญวันนี้' : 'ดวงบุญสะสมรวม'}</span>
+            <span className="text-[0.75rem] font-semibold text-ink-soft">{isDaily ? 'ดวงบุญวันนี้' : 'ดวงบุญสะสมรวม'}</span>
           </div>
 
           <ol className="space-y-2">
@@ -313,7 +321,7 @@ export function LeaderboardView({
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-[#525D73]">
                         <span>{dept.memberCount} ท่าน</span>
                         {isMine && (
-                          <span className="rounded-full bg-rbk-sky text-white text-[10px] font-extrabold px-1.5 py-px leading-tight">
+                          <span className="rounded-full bg-rbk-sky text-white text-[0.75rem] font-extrabold px-1.5 py-px leading-tight">
                             แผนกของคุณ
                           </span>
                         )}
@@ -474,7 +482,7 @@ export function LeaderboardView({
                 {me.rank.titleEn} · {me.teamName}
               </div>
               {!isDaily && rankRise > 0 && (
-                <div className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-rbk-jade-soft px-2 py-0.5 text-[11px] font-extrabold text-rbk-jade-ink">
+                <div className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-rbk-jade-soft px-2 py-0.5 text-[0.75rem] font-extrabold text-rbk-jade-ink">
                   <ArrowUp className="w-3 h-3" aria-hidden="true" />
                   <span>ขึ้น {rankRise} อันดับจากที่ดูครั้งก่อน</span>
                 </div>

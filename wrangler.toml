@@ -10,9 +10,19 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "dhammayatra-db"
-database_id = "ใส่-database-id-ของคุณ"
+database_id = "00000000-0000-0000-0000-000000000000"
 
 # ล็อกวันในอนาคต (เวลาไทย): "on" = วันที่ยังไม่ถึงอ่านเนื้อหาได้แต่เช็กอิน/ทำภารกิจไม่ได้ วันที่ผ่านแล้วตามทำย้อนหลังได้
 # "off" = เปิดครบทั้ง 31 วัน (ค่าตามที่ทีม RBK ขอไว้ใน 4b37dab) — เปลี่ยนค่าแล้ว deploy ใหม่
 [vars]
 DAY_LOCK = "off"
+
+# ลิงก์ทดลอง (deploy ด้วย --branch อื่นที่ไม่ใช่ main): ฐานข้อมูลแยก ชื่อสมมติ เปิดดูได้ครบ 31 วัน ไม่แตะเว็บจริง
+[env.preview.vars]
+DAY_LOCK = "off"
+GAME_LAB = "on"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "dhammayatra-v3-review"
+database_id = "11111111-1111-1111-1111-111111111111"

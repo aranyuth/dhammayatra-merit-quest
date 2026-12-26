@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Play } from 'lucide-react';
 import { fetchMinigameLeaderboard, type MinigameLeaderboardResponse } from '../lib/api';
-import { LAMP_LIT_SRC, LANTERN_SRC, MINIGAMES, PETAL_SRC, bangkokToday, minigameForDate, type MinigameId } from '../lib/minigames';
+import { LAMP_LIT_SRC, MINIGAMES, PETAL_SRC, bangkokToday, minigameForDate, type MinigameId } from '../lib/minigames';
 import { MeritStar } from './MeritStar';
 
 const ASSET = '/assets/game';
@@ -85,9 +85,9 @@ export function MinigameEntryCard({ volunteerId, refreshKey, onOpen }: MinigameE
       {game === 'marigold' && (
       <div aria-hidden="true" className="pointer-events-none absolute right-2 top-3 bottom-14 w-[92px]">
         <img
-          src={LANTERN_SRC}
+          src={LAMP_LIT_SRC}
           alt=""
-          className="absolute right-1 top-0 w-[56px] drop-shadow-[0_0_10px_rgba(251,191,36,0.7)] animate-crown-float"
+          className="absolute right-3 top-0 h-[82px] w-auto drop-shadow-[0_0_10px_rgba(251,191,36,0.7)]"
         />
         <img
           src={PETAL_SRC[0]}
@@ -104,8 +104,8 @@ export function MinigameEntryCard({ volunteerId, refreshKey, onOpen }: MinigameE
       )}
 
       <div className="relative z-10 p-4 pr-[104px]">
-        <span className="inline-flex items-center rounded-full border border-amber-300/70 bg-amber-300/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200">
-          {isNewGame ? 'มินิเกมใหม่' : 'มินิเกม'} · 30 วินาที
+        <span className="inline-flex items-center rounded-full border border-amber-300/70 bg-amber-300/15 px-2.5 py-0.5 text-[0.75rem] font-extrabold text-amber-200">
+          {isNewGame ? 'เกมพักมือใหม่' : 'เกมพักมือ'} · 30 วินาที
         </span>
         <h3 className="mt-1.5 font-display text-lg font-extrabold leading-tight text-[#FFFBEB]">
           {info.cardTitle}
@@ -114,12 +114,12 @@ export function MinigameEntryCard({ volunteerId, refreshKey, onOpen }: MinigameE
         <div className="mt-2 min-h-[24px]">
           {today &&
             (played ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/70 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-200">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/70 px-2.5 py-0.5 text-[0.75rem] font-extrabold text-emerald-200">
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 รับโบนัสวันนี้แล้ว
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-rbk-gold px-2.5 py-0.5 text-[11px] font-extrabold text-ink">
+              <span className="inline-flex flex-wrap items-center gap-x-1 rounded-2xl bg-rbk-gold px-2.5 py-0.5 text-[0.75rem] font-extrabold text-ink">
                 โบนัสวันนี้ +20
                 <MeritStar label="" />
                 รออยู่
@@ -128,9 +128,9 @@ export function MinigameEntryCard({ volunteerId, refreshKey, onOpen }: MinigameE
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center justify-between gap-2 border-t border-white/10 bg-[#0F172A]/70 px-4 py-2.5">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0F172A]/70 px-4 py-2.5">
         {/* สกอร์บอร์ดวันนี้: ของฉัน / สูงสุดวันนี้ (มงกุฎตัวเดียวกับแท่น Top 10) */}
-        <span className="min-w-0 flex flex-col gap-0.5 text-[11px] font-bold text-slate-200">
+        <span className="min-w-40 flex-1 flex flex-col gap-0.5 text-[0.75rem] font-bold text-slate-200">
           {today && (
             <span className="truncate">
               ของฉัน{' '}

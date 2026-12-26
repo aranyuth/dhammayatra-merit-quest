@@ -1,12 +1,14 @@
 export interface DirectoryMember {
-  memberCode: string;
+  /** เลขอ้างอิงชั่วคราวสำหรับแตะชื่อเข้าใช้งาน (ไม่ใช่รหัสสมาชิก) */
+  ref: number;
+  /** รหัสสมาชิกแบบปิดไว้ เห็นแค่ 2 ตัวท้าย */
+  codeHint: string;
   fullName: string;
   position: string;
   department: string;
   level: string;
   status: string;
   meritCount: number;
-  photoPath: string;
   avatarUrl: string;
 }
 
@@ -21,7 +23,6 @@ export interface VolunteerProfile {
   avatarUrl: string;
   vpeaceAvatarUrl?: string;
   customAvatarUrl?: string;
-  memberCode: string;
   memberLevel: string;
   registrationSource?: RegistrationSource;
   largeTextMode: boolean;
@@ -165,7 +166,22 @@ export interface ReferralSummary {
   friendBonus: number;
 }
 
+export interface PlayerAnnouncement {
+  id: number;
+  text: string;
+  tone: 'info' | 'important';
+}
+
+/** สวิตช์จากหน้าผู้จัดงาน: ปิดแล้วแสดง line แทน ของที่ได้แล้วอยู่ครบ */
+export interface FeatureSwitch {
+  on: boolean;
+  line: string;
+}
+
 export interface GameStateResponse {
+  features?: { court: FeatureSwitch; courtShare: FeatureSwitch };
+  /** แถบประกาศจากผู้จัดงาน (ไม่มี = ไม่แสดง) */
+  announcement?: PlayerAnnouncement | null;
   todayDate: string;
   currentDay: number;
   totalDays: number;
@@ -224,53 +240,6 @@ export interface LeaderboardResponse {
     memberCount: number;
   }>;
   currentUserDaily: LeaderboardEntry | null;
-}
-
-export interface AdminSummaryResponse {
-  coop: CoopSummary;
-  directoryCount?: number;
-  sourceCounts?: {
-    vpeaceVerified: number;
-    selfRegistered: number;
-    demoSeed: number;
-  };
-  referralStats?: {
-    total: number;
-    rewarded: number;
-  };
-  minigameToday?: {
-    players: number;
-    topScore: number;
-  };
-  volunteers: Array<{
-    id: string;
-    displayName: string;
-    teamName: string;
-    avatarEmoji: string;
-    avatarUrl?: string;
-    memberCode?: string;
-    memberLevel?: string;
-    registrationSource?: RegistrationSource;
-    daysCount: number;
-    missionsCount: number;
-    meritPoints: number;
-    rankTitle: string;
-  }>;
-  stops: Array<{
-    id: number;
-    day_number: number;
-    title: string;
-    landmark_name: string;
-    qr_code_token: string;
-    daily_code?: string;
-    unlock_date?: string;
-    merit_points: number;
-  }>;
-  tracks: Array<{
-    id: number;
-    slug: string;
-    title: string;
-  }>;
 }
 
 export type JoyReactionKey = 'sadhu' | 'joy' | 'heart';

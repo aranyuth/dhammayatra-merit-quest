@@ -348,7 +348,7 @@ export function JoyBoardView({
                   บอร์ดความปลื้ม
                 </h1>
               </div>
-              <p className="text-[11px] font-semibold text-[#475569] mt-0.5">
+              <p className="text-[0.75rem] font-semibold text-[#475569] mt-0.5">
                 แบ่งปันกำลังใจและเรื่องราวดีๆ จากหน้างาน
               </p>
             </div>
@@ -406,7 +406,7 @@ export function JoyBoardView({
                 );
               })}
             </ol>
-            <p className={`mt-1 text-[11px] font-semibold leading-snug ${questDone ? 'text-rbk-jade-ink' : 'text-ink-soft'}`}>
+            <p className={`mt-1 text-[0.75rem] font-semibold leading-snug ${questDone ? 'text-rbk-jade-ink' : 'text-ink-soft'}`}>
               {questDone ? (
                 'ครบแล้ววันนี้ อนุโมทนาบุญ ส่งใจต่อได้เสมอ (ดวงบุญเต็มสำหรับวันนี้แล้ว)'
               ) : (
@@ -432,7 +432,7 @@ export function JoyBoardView({
                 key={item.key}
                 type="button"
                 onClick={() => setFilter(item.key)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border-2 whitespace-nowrap transition-all cursor-pointer ${
+                className={`min-h-11 px-3.5 py-1.5 rounded-full text-xs font-extrabold border-2 whitespace-nowrap transition-all cursor-pointer ${
                   active
                     ? 'bg-[#2B3BBA] text-white border-[#172033] shadow-[0_2px_0_#172033]'
                     : 'bg-white text-[#475569] border-[#CBD5E1] hover:border-[#11A2FC]'
@@ -461,7 +461,7 @@ export function JoyBoardView({
             <div className="text-xs font-extrabold text-[#172033] truncate">
               {volunteer.displayName}
             </div>
-            <div className="text-[11px] font-medium text-[#64748B] truncate">
+            <div className="text-[0.75rem] font-medium text-[#64748B] truncate">
               {volunteer.teamName}
             </div>
           </div>
@@ -497,7 +497,7 @@ export function JoyBoardView({
 
           {/* ปุ่มดูเล็ก (~32px) แต่พื้นที่กดจริง 44px ด้วย .hit-44 (กฎปุ่มผู้สูงอายุใน AGENTS.md) */}
           <div className="space-y-2 relative">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowTagMenu((v) => !v)}
@@ -511,7 +511,7 @@ export function JoyBoardView({
                 แนบรูป
                 <input type="file" accept="image/*" onChange={handlePickPhoto} className="sr-only" />
               </label>
-              <label className="flex-1 min-w-0 flex py-2 -my-2">
+              <label className="flex-1 min-w-32 flex py-2 -my-2">
                 <input
                   type="text"
                   value={activityTitle}
@@ -541,7 +541,7 @@ export function JoyBoardView({
               return (
                 <div className="absolute left-0 top-full mt-1.5 z-20 w-[min(288px,calc(100vw-56px))] rounded-2xl bg-white border-2 border-[#172033] shadow-[0_6px_0_rgba(23,32,51,0.16)] p-2 space-y-1.5">
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <span className="text-[11px] font-extrabold text-[#475569]">
+                    <span className="text-[0.75rem] font-extrabold text-[#475569]">
                       เลือกชื่อเพื่อนเพื่อแท็ก (@)
                     </span>
                     <button
@@ -582,7 +582,7 @@ export function JoyBoardView({
                             <span className="block text-xs font-extrabold text-[#172033] truncate">
                               {person.displayName}
                             </span>
-                            <span className="block text-[10px] text-[#64748B] truncate">
+                            <span className="block text-[0.75rem] text-[#64748B] truncate">
                               {person.teamName}
                             </span>
                           </span>
@@ -612,16 +612,16 @@ export function JoyBoardView({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 min-w-0 rounded-full bg-rbk-gold border border-ink/20 pl-1 pr-2.5 py-0.5">
               <img src="/assets/game/podium-crown.webp" alt="" width={128} height={128} className="w-5 h-5 shrink-0" />
-              <span id="joy-spotlight-title" className="truncate text-[11px] font-extrabold text-ink">
+              <span id="joy-spotlight-title" className="truncate text-[0.75rem] font-extrabold text-ink">
                 เรื่องราวประทับใจประจำวัน
               </span>
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-amber-900">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[0.75rem] font-bold text-amber-900">
               <img src="/assets/game/react-heart.webp" alt="" className="w-5 h-5" />
               <span className="font-num font-extrabold">{spotlight.totalReactions}</span> กำลังใจ
             </span>
           </div>
-          <p className="text-[15px] font-semibold text-ink leading-relaxed break-words">
+          <p className="text-[0.9375rem] font-semibold text-ink leading-relaxed break-words">
             “{renderWithMentions(spotlight.content)}”
           </p>
           <div className="flex items-center justify-between gap-2">
@@ -632,7 +632,7 @@ export function JoyBoardView({
                 name={spotlight.displayName}
                 sizeClass="w-8 h-8 text-sm"
               />
-              <span className="min-w-0 text-[11px] leading-tight">
+              <span className="min-w-0 text-[0.75rem] leading-tight">
                 <span className="block truncate font-extrabold text-ink">{spotlight.displayName}</span>
                 <span className="block truncate font-medium text-ink-soft">{spotlight.teamName}</span>
               </span>
@@ -703,7 +703,7 @@ export function JoyBoardView({
                           {post.displayName}
                         </span>
                       </div>
-                      <div className="text-[11px] font-medium text-[#64748B] truncate">
+                      <div className="text-[0.75rem] font-medium text-[#64748B] truncate">
                         {post.teamName}
                         {post.createdAt ? ` · ${formatShortTime(post.createdAt)}` : ''}
                       </div>
@@ -712,7 +712,7 @@ export function JoyBoardView({
                   <div className="flex items-start gap-1.5 shrink-0">
                     {/* ป้ายจุด/กิจกรรมมุมขวาบน: ไม่ตัดคำ ถ้ายาวเกิน 150px (จอ <360px: 104px) ให้ขึ้นบรรทัดใหม่แทน */}
                     {post.activityTitle && (
-                      <span className="text-[10px] leading-snug font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2 py-0.5 max-w-[104px] min-[360px]:max-w-[150px] text-right whitespace-normal [overflow-wrap:anywhere]">
+                      <span className="text-[0.75rem] leading-snug font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2 py-0.5 max-w-[104px] min-[360px]:max-w-[150px] text-right whitespace-normal [overflow-wrap:anywhere]">
                         {post.activityTitle}
                       </span>
                     )}
@@ -723,14 +723,14 @@ export function JoyBoardView({
                             type="button"
                             disabled={deletingId === post.id}
                             onClick={() => void handleDeletePost(post.id)}
-                            className="px-2 py-0.5 rounded-lg bg-[#E42422] text-white text-[10px] font-extrabold cursor-pointer disabled:opacity-50"
+                            className="px-2 py-0.5 rounded-lg bg-[#E42422] text-white text-[0.75rem] font-extrabold cursor-pointer disabled:opacity-50"
                           >
                             ยืนยัน
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-2 py-0.5 rounded-lg bg-slate-100 text-[#475569] text-[10px] font-bold cursor-pointer"
+                            className="px-2 py-0.5 rounded-lg bg-slate-100 text-[#475569] text-[0.75rem] font-bold cursor-pointer"
                           >
                             ยกเลิก
                           </button>
@@ -740,7 +740,7 @@ export function JoyBoardView({
                           type="button"
                           aria-label="ลบโพสต์"
                           onClick={() => setConfirmDeleteId(post.id)}
-                          className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#E42422] hover:bg-rose-50 cursor-pointer"
+                          className="min-w-11 min-h-11 -m-2 inline-flex items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-rbk-sky-deep text-[#94A3B8] hover:text-[#E42422] hover:bg-rose-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -804,7 +804,7 @@ export function JoyBoardView({
                             </span>
                           )}
                           {info.count > 0 && (
-                            <span className="font-num text-[11px] ml-0.5">{info.count}</span>
+                            <span className="font-num text-[0.75rem] ml-0.5">{info.count}</span>
                           )}
                         </button>
                       );
@@ -837,14 +837,14 @@ export function JoyBoardView({
                               avatarUrl={reply.avatarUrl}
                               avatarEmoji={reply.avatarEmoji}
                               name={reply.displayName}
-                              sizeClass="w-5 h-5 text-[11px] shrink-0"
+                              sizeClass="w-5 h-5 text-[0.75rem] shrink-0"
                             />
                             <span className="truncate">
                               {reply.displayName}{' '}
                               <span className="font-medium text-[#64748B]">· {reply.teamName}</span>
                             </span>
                           </span>
-                          <span className="text-[10px] text-[#94A3B8]">
+                          <span className="text-[0.75rem] text-[#94A3B8]">
                             {formatShortTime(reply.createdAt)}
                           </span>
                         </div>
@@ -877,7 +877,7 @@ export function JoyBoardView({
                                   el?.focus();
                                 }, 10);
                               }}
-                              className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 hover:bg-amber-100 active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                              className="min-h-11 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[0.75rem] font-bold text-amber-900 hover:bg-amber-100 active:scale-[0.98] cursor-pointer disabled:opacity-50"
                             >
                               {chip}
                             </button>
@@ -891,7 +891,7 @@ export function JoyBoardView({
                               setReplyTagMenuPostId(replyTagMenuPostId === post.id ? null : post.id)
                             }
                             aria-label="แท็กเพื่อนในคำตอบ"
-                            className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-300 text-[#1D4ED8] flex items-center justify-center shrink-0 cursor-pointer"
+                            className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-300 text-[#1D4ED8] flex items-center justify-center shrink-0 cursor-pointer"
                           >
                             <AtSign className="w-4 h-4" />
                           </button>
@@ -909,7 +909,7 @@ export function JoyBoardView({
                               }
                             }}
                             placeholder="เขียนข้อความส่งกำลังใจ..."
-                            className="flex-1 min-w-0 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#11A2FC]"
+                            className="flex-1 min-w-0 min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#11A2FC]"
                           />
                           <button
                             type="button"
@@ -917,7 +917,7 @@ export function JoyBoardView({
                               submittingReplyId === post.id || !(replyDrafts[post.id] ?? '').trim()
                             }
                             onClick={() => void handleSendReply(post.id)}
-                            className="px-3 py-2 rounded-xl bg-[#2B3BBA] text-white text-xs font-extrabold border-2 border-[#172033] shadow-[0_2px_0_#172033] active:translate-y-0.5 disabled:opacity-50 cursor-pointer shrink-0"
+                            className="min-w-11 min-h-11 px-3 py-2 rounded-xl bg-[#2B3BBA] text-white text-xs font-extrabold border-2 border-[#172033] shadow-[0_2px_0_#172033] active:translate-y-0.5 disabled:opacity-50 cursor-pointer shrink-0"
                           >
                             ส่ง
                           </button>
@@ -928,7 +928,7 @@ export function JoyBoardView({
                           return (
                             <div className="absolute left-0 top-full mt-1 z-20 w-[min(256px,calc(100vw-68px))] rounded-2xl bg-white border-2 border-[#172033] shadow-[0_6px_0_rgba(23,32,51,0.16)] p-2 space-y-1.5">
                               <div className="flex items-center justify-between gap-2 px-1">
-                                <span className="text-[10px] font-extrabold text-[#475569]">
+                                <span className="text-[0.75rem] font-extrabold text-[#475569]">
                                   แท็กเพื่อน (@)
                                 </span>
                                 <button
@@ -953,7 +953,7 @@ export function JoyBoardView({
                               />
                               <div className="max-h-40 overflow-y-auto space-y-1">
                                 {filtered.length === 0 ? (
-                                  <div className="px-2 py-2 text-center text-[11px] font-semibold text-[#94A3B8]">
+                                  <div className="px-2 py-2 text-center text-[0.75rem] font-semibold text-[#94A3B8]">
                                     ไม่พบชื่อที่ค้นหา
                                   </div>
                                 ) : (
@@ -969,7 +969,7 @@ export function JoyBoardView({
                                         <span className="block font-bold text-[#172033] truncate">
                                           {person.displayName}
                                         </span>
-                                        <span className="block text-[10px] text-[#64748B] truncate">
+                                        <span className="block text-[0.75rem] text-[#64748B] truncate">
                                           {person.teamName}
                                         </span>
                                       </span>

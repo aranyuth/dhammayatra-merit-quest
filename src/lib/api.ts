@@ -1,5 +1,4 @@
 import type {
-  AdminSummaryResponse,
   DirectoryMember,
   GameStateResponse,
   LeaderboardResponse,
@@ -47,7 +46,7 @@ export async function enterVolunteer(payload: {
   teamName: string;
   avatarEmoji?: string;
   avatarUrl?: string;
-  memberCode?: string;
+  directoryRef?: number;
   memberLevel?: string;
   refCode?: string;
 }) {
@@ -213,112 +212,6 @@ export function setAdminToken(token: string) {
   }
 }
 
-function adminHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  const token = getAdminToken();
-  return token ? { ...extra, 'x-admin-token': token } : extra;
-}
-
-export function getAdminExportUrl(source?: 'self_registered'): string {
-  const sp = new URLSearchParams();
-  if (source) sp.set('source', source);
-  const token = getAdminToken();
-  if (token) sp.set('adminToken', token);
-  const q = sp.toString();
-  return `/api/admin/export.csv${q ? `?${q}` : ''}`;
-}
-
-async function parseAdminJson<T>(res: Response): Promise<T> {
-  if (res.status === 401) {
-    throw new AdminAuthError();
-  }
-  return parseJson<T>(res);
-}
-
-export async function fetchAdminSummary() {
-  const res = await fetch('/api/admin/summary', { headers: adminHeaders() });
-  return parseAdminJson<AdminSummaryResponse>(res);
-}
-
-export async function linkVolunteerToVpeace(volunteerId: string, memberCode: string) {
-  const res = await fetch(`/api/admin/volunteers/${encodeURIComponent(volunteerId)}/link-vpeace`, {
-    method: 'POST',
-    headers: adminHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ memberCode }),
-  });
-  return parseAdminJson<{ ok: boolean; memberCode: string; fullName: string }>(res);
-}
-
-export async function createAdminMission(payload: {
-  trackId: number;
-  title: string;
-  description: string;
-  guidanceTip: string;
-  meritPoints: number;
-  isBoss: boolean;
-}) {
-  const res = await fetch('/api/admin/missions', {
-    method: 'POST',
-    headers: adminHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify(payload),
-  });
-  return parseAdminJson<{ ok: boolean; missionId: number; levelOrder: number }>(res);
-}
-
-export interface AdminJoyReplyItem {
-  id: number;
-  postId: number;
-  volunteerId: string;
-  displayName: string;
-  teamName: string;
-  content: string;
-  createdAt: string;
-}
-
-export interface AdminJoyPostItem {
-  id: number;
-  volunteerId: string;
-  displayName: string;
-  teamName: string;
-  avatarEmoji: string;
-  avatarUrl?: string;
-  activityTitle: string;
-  content: string;
-  imageUrl: string;
-  createdAt: string;
-  reactionCount: number;
-  replies: AdminJoyReplyItem[];
-}
-
-export interface AdminJoyBoardResponse {
-  stats: {
-    totalPosts: number;
-    totalReplies: number;
-    totalReactions: number;
-  };
-  posts: AdminJoyPostItem[];
-}
-
-export async function fetchAdminJoyBoard() {
-  const res = await fetch('/api/admin/joy-board', { headers: adminHeaders() });
-  return parseAdminJson<AdminJoyBoardResponse>(res);
-}
-
-export async function adminDeleteJoyPost(postId: number) {
-  const res = await fetch(`/api/admin/joy-board/posts/${postId}`, {
-    method: 'DELETE',
-    headers: adminHeaders(),
-  });
-  return parseAdminJson<{ ok: boolean }>(res);
-}
-
-export async function adminDeleteJoyReply(replyId: number) {
-  const res = await fetch(`/api/admin/joy-board/replies/${replyId}`, {
-    method: 'DELETE',
-    headers: adminHeaders(),
-  });
-  return parseAdminJson<{ ok: boolean }>(res);
-}
-
 // === ผู้ดูแลรายคน (owner/staff) + บันทึกการกระทำ ===
 // staff: ดูสรุป ส่งออก CSV และดูแล Joy Board เท่านั้น (เรียก API อื่นจะได้ 403 พร้อมข้อความภาษาไทย)
 // owner: ทำได้ทุกอย่าง รวมถึงเพิ่ม/ถอนผู้ดูแล และดูบันทึกการกระทำ
@@ -341,51 +234,6 @@ export interface AdminUserItem {
   createdAt: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
-}
-
-export interface AdminAuditEntry {
-  id: number;
-  actorName: string;
-  actorRole: AdminRole;
-  action: string;
-  target: string;
-  createdAt: string;
-}
-
-export async function fetchAdminMe() {
-  const res = await fetch('/api/admin/me', { headers: adminHeaders() });
-  return parseAdminJson<AdminMe>(res);
-}
-
-export async function fetchAdminUsers() {
-  const res = await fetch('/api/admin/users', { headers: adminHeaders() });
-  return parseAdminJson<{ users: AdminUserItem[] }>(res);
-}
-
-/** คืนรหัสจริง (`token`) ครั้งเดียว ต้องแสดงให้เจ้าของงานคัดลอกทันที ระบบเก็บแค่ hash */
-export async function createAdminUser(payload: { displayName: string; role: AdminRole }) {
-  const res = await fetch('/api/admin/users', {
-    method: 'POST',
-    headers: adminHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify(payload),
-  });
-  return parseAdminJson<{
-    user: { id: number; displayName: string; role: AdminRole; tokenHint: string };
-    token: string;
-  }>(res);
-}
-
-export async function revokeAdminUser(userId: number) {
-  const res = await fetch(`/api/admin/users/${userId}`, {
-    method: 'DELETE',
-    headers: adminHeaders(),
-  });
-  return parseAdminJson<{ ok: boolean }>(res);
-}
-
-export async function fetchAdminAudit(limit = 100) {
-  const res = await fetch(`/api/admin/audit?limit=${limit}`, { headers: adminHeaders() });
-  return parseAdminJson<{ entries: AdminAuditEntry[] }>(res);
 }
 
 export async function fetchJoyBoard(volunteerId: string, filter: 'all' | 'team' | 'tagged' = 'all') {

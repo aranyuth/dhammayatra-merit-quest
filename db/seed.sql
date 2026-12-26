@@ -86,27 +86,3 @@ SELECT id, 3, 'ด่านบอส: พี่เลี้ยงอาสาห
   'ชวนน้องใหม่เช็กอินเส้นทางและทำภารกิจแรกไปด้วยกัน เพื่อส่งต่อวัฒนธรรมความอบอุ่นในทีม',
   130, 1
 FROM mission_tracks WHERE slug = 'hospitality';
-
--- ข้อมูลตัวอย่างเพื่อนร่วมทีม 3 ท่าน เพื่อให้หลอดประทีปบุญรวมทีมดูมีชีวิตชีวาตั้งแต่เปิดแอป
-INSERT OR IGNORE INTO volunteers (id, display_name, pin_code, team_name, avatar_emoji) VALUES
-  ('seed-v1', 'พี่นก', '1111', 'ทีมปทุมธานี 1', '🌸'),
-  ('seed-v2', 'น้องต้น', '2222', 'ทีมบางบัวทอง', '🌿'),
-  ('seed-v3', 'คุณแม่สมใจ', '3333', 'ทีมปทุมธานี 1', '🙏');
-
-INSERT OR IGNORE INTO daily_checkins (volunteer_id, stop_id, note, method) VALUES
-  ('seed-v1', 1, 'ปลื้มมากครับ อากาศเช้านี้ดีมาก', 'qr'),
-  ('seed-v1', 2, 'วันนี้ช่วยจัดดอกดาวรวยกันสนุกมาก', 'qr'),
-  ('seed-v2', 1, 'มาครั้งแรก ตื่นเต้นและอบอุ่นมากครับ', 'qr'),
-  ('seed-v3', 1, 'อนุโมทนาบุญกับลูกหลานทุกคนนะลูก', 'tap');
-
-INSERT OR IGNORE INTO mission_completions (volunteer_id, mission_id, reflection_note, buddy_name)
-SELECT 'seed-v1', m.id, 'ตอนแรกเขินมาก แต่พอจับโทรโข่งแล้วคนยิ้มตาม ปลื้มสุดๆ!', 'น้องต้น'
-FROM missions m
-JOIN mission_tracks t ON t.id = m.track_id
-WHERE t.slug = 'kalyanamitra' AND m.level_order IN (1, 2);
-
-INSERT OR IGNORE INTO mission_completions (volunteer_id, mission_id, reflection_note, buddy_name)
-SELECT 'seed-v2', m.id, 'นั่งสมาธิก่อนทำงาน 5 นาที ใจนิ่งขึ้นเยอะเลยครับ', 'พี่นก'
-FROM missions m
-JOIN mission_tracks t ON t.id = m.track_id
-WHERE t.slug = 'meditation' AND m.level_order = 1;

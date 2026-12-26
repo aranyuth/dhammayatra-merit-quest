@@ -1,7 +1,11 @@
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { HoldDoor } from './HoldDoor';
 import { ArrowLeft, ArrowRight, ChevronRight, Gamepad2, ListChecks, QrCode, Search, Star, UserPlus, X } from 'lucide-react';
+import { readGuestPlay } from '../game/api';
 import { enterVolunteer, searchDirectory } from '../lib/api';
+import { whole } from '../game/screen/words';
+import { useBackLayer } from '../game/useBackLayer';
 import type { DirectoryMember } from '../types';
 import { PRESET_AVATAR_MAP, resolveAvatarBadgeSrc } from './AvatarBadge';
 import { PetalBurstCanvas, type BurstTrigger } from './PetalBurstCanvas';
@@ -75,7 +79,7 @@ function RoleAvatarBadge({
   level,
   name,
   sizeClass = 'w-12 h-12 text-lg',
-  badgeSizeClass = 'w-5 h-5 text-[10px]',
+  badgeSizeClass = 'w-5 h-5 text-[0.75rem]',
 }: {
   avatarUrl?: string;
   level?: string;
@@ -124,20 +128,26 @@ function GuideDialog({
   children,
   monkClass = 'h-[150px]',
   tone = 'light',
+  onHold,
 }: {
   pose: keyof typeof GUIDE_POSES;
   children: ReactNode;
   monkClass?: string;
   tone?: 'light' | 'glass';
+  /** กดน้องหมีค้างไว้: ทางเข้าลับของผู้จัดงาน */
+  onHold?: () => void;
 }) {
+  const bear = (
+    <img
+      key={pose}
+      src={GUIDE_POSES[pose]}
+      alt="น้องหมีขาว RBK"
+      className={`${monkClass} w-auto max-w-none shrink-0 -mb-1 drop-shadow-[0_6px_6px_rgba(23,32,51,0.18)] onb-guide-in`}
+    />
+  );
   return (
     <div className="flex items-end gap-1.5">
-      <img
-        key={pose}
-        src={GUIDE_POSES[pose]}
-        alt="น้องหมีขาว RBK"
-        className={`${monkClass} w-auto shrink-0 -mb-1 drop-shadow-[0_6px_6px_rgba(23,32,51,0.18)] onb-guide-in`}
-      />
+      {onHold ? <HoldDoor onOpen={onHold} className="shrink-0">{bear}</HoldDoor> : bear}
       <div
         className={`onb-bubble-in relative flex-1 min-w-0 mb-6 rounded-2xl border-2 border-[#172033] px-4 py-3 shadow-[0_3px_0_#172033] ${
           tone === 'glass' ? 'bg-white/95' : 'bg-white'
@@ -147,10 +157,10 @@ function GuideDialog({
           aria-hidden="true"
           className="absolute -left-[9px] bottom-4 w-4 h-4 rotate-45 bg-white border-l-2 border-b-2 border-[#172033]"
         />
-        <span className="relative inline-flex items-center rounded-full bg-[#FCBD1E] border border-[#172033] px-2 py-px text-[11px] font-extrabold text-[#172033]">
+        <span className="relative inline-flex items-center rounded-full bg-[#FCBD1E] border border-[#172033] px-2 py-px text-[0.75rem] font-extrabold text-[#172033]">
           น้องหมีขาว RBK
         </span>
-        <div className="relative mt-1 text-[17px] leading-snug font-bold text-[#172033]">{children}</div>
+        <div className="relative mt-1 text-[1.0625rem] leading-snug font-bold text-[#172033]">{children}</div>
       </div>
     </div>
   );
@@ -202,11 +212,18 @@ const inputCls =
   'w-full min-w-0 min-h-[48px] rounded-xl border-2 border-[#CBD5E1] bg-[#F8F9FC] px-3.5 py-2.5 text-base text-[#172033] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#11A2FC] focus:bg-white focus:ring-4 focus:ring-[#11A2FC]/15 aria-[invalid=true]:border-red-400';
 
 interface OnboardingViewProps {
-  onEntered: (volunteerId: string) => void;
+  /** to = 'court': เริ่มที่ลานแสงวันที่ 1 เลย ไม่ผ่านแผนที่ */
+  onEntered: (volunteerId: string, to?: 'court' | 'sample') => void;
+  /** เพิ่งเล่นลานแรกมา: ข้ามหน้าชื่อเกมไปหาชื่อเลย */
+  initialStage?: 'title' | 'find';
+  /** ทางเข้าลับของผู้จัดงาน: กดค้างตรา RBK */
+  onAdmin: () => void;
 }
 
-export function OnboardingView({ onEntered }: OnboardingViewProps) {
-  const [stage, setStage] = useState<Stage>('title');
+export function OnboardingView({ onEntered, initialStage = 'title', onAdmin }: OnboardingViewProps) {
+  const [stage, setStage] = useState<Stage>(initialStage);
+  /** มีแสงจากลานแรกรอย้ายเข้าบัญชี */
+  const [firstLight] = useState(() => readGuestPlay() !== null);
   const [regStep, setRegStep] = useState(1);
   const [entered, setEntered] = useState<EnteredPassport | null>(null);
   const [burst, setBurst] = useState<BurstTrigger | null>(null);
@@ -217,6 +234,11 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
   const [levelFilter, setLevelFilter] = useState<(typeof LEVEL_FILTERS)[number]>('all');
   const [results, setResults] = useState<DirectoryMember[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [searchAgain, setSearchAgain] = useState(0);
+  // รายชื่อเป็นข้อมูลของคนจริง: ยังไม่พิมพ์ครบ 2 ตัว ไม่ขอและไม่แสดงชื่อใคร
+  const typed = query.trim();
+  const canSearch = typed.length >= 2;
   const [selected, setSelected] = useState<DirectoryMember | null>(null);
 
   // Manual entry state aligned 1:1 with V-PEACE schema + live duplicate guard
@@ -261,15 +283,23 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
 
   useEffect(() => {
     if (stage !== 'find') return;
+    setSearchFailed(false);
+    if (!canSearch) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
     let active = true;
+    setSearching(true);
     const timer = setTimeout(async () => {
-      setSearching(true);
       try {
-        const res = await searchDirectory({ q: query.trim(), level: levelFilter });
+        const res = await searchDirectory({ q: typed, level: levelFilter });
         if (!active) return;
         setResults(res.items);
       } catch {
-        // Keep previous results on transient network hiccup
+        if (!active) return;
+        setResults([]);
+        setSearchFailed(true);
       } finally {
         if (active) setSearching(false);
       }
@@ -278,7 +308,27 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
       active = false;
       clearTimeout(timer);
     };
-  }, [query, levelFilter, stage]);
+  }, [typed, canSearch, levelFilter, stage, searchAgain]);
+
+  /** ถอยหนึ่งหน้า ใช้ทั้งปุ่มบนจอและปุ่มย้อนกลับของมือถือ (true = ยังมีหน้าให้ถอยต่อ) */
+  function stageBack(): boolean {
+    if (loading) return true;
+    setStepError('');
+    setError('');
+    if (stage === 'find') {
+      setStage('title');
+      return false;
+    }
+    if (regStep > 1) setRegStep(regStep - 1);
+    else setStage('find');
+    return true;
+  }
+  useBackLayer(stage === 'find' || stage === 'register', stageBack);
+  useBackLayer(selected !== null, () => {
+    if (loading) return true;
+    setSelected(null);
+    return false;
+  });
 
   // หน้าต่าง "ใช่คุณไหม": โฟกัสปุ่มหลัก + กด Esc เพื่อปิด
   useEffect(() => {
@@ -314,11 +364,9 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
       const fallbackEmoji = selected.level === 'พระ' ? '🙏' : selected.level === 'เจ้าหน้าที่' ? '🏮' : '🌼';
       const res = await enterVolunteer({
         displayName: selected.fullName,
-        pinCode: selected.memberCode.length >= 4 ? selected.memberCode : `VP${selected.memberCode.padStart(4, '0')}`,
         teamName: selected.department || 'กองรักษาบรรยากาศ',
         avatarEmoji: fallbackEmoji,
-        avatarUrl: selected.avatarUrl,
-        memberCode: selected.memberCode,
+        directoryRef: selected.ref,
         memberLevel: selected.level,
       });
       openPassport({
@@ -393,7 +441,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
         teamName: 'ทีมปทุมธานี 1',
         avatarEmoji: '🌸',
       });
-      onEntered(res.volunteer.id);
+      onEntered(res.volunteer.id, 'sample');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถเข้าสู่ระบบได้');
     } finally {
@@ -401,7 +449,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
     }
   }
 
-  const visibleResults = query.trim() ? results : results.slice(0, 3);
+  const visibleResults = canSearch ? results : [];
 
   // ───────────────────────── 1. หน้าเปิดเกม ─────────────────────────
   if (stage === 'title') {
@@ -427,22 +475,24 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
           <span className="inline-flex items-center gap-1 rounded-full bg-white/95 border-2 border-[#172033] shadow-[0_2px_0_#172033] px-3 py-0.5 text-xs font-extrabold text-[#172033]">
             ภารกิจ 31 วัน · ม.ค. 2570
           </span>
-          <div className="mt-3 w-14 h-14 rounded-full bg-white border-[3px] border-[#172033] shadow-[0_3px_0_#172033] overflow-hidden p-0.5">
-            <img src="/assets/rbk-emblem.jpg" alt="ตรา RBK VOLUNTEER" className="w-full h-full object-contain rounded-full" />
-          </div>
+          <HoldDoor onOpen={onAdmin} className="mt-3">
+            <span className="block w-14 h-14 rounded-full bg-white border-[3px] border-[#172033] shadow-[0_3px_0_#172033] overflow-hidden p-0.5">
+              <img src="/assets/rbk-emblem.jpg" alt="ตรา RBK VOLUNTEER" className="w-full h-full object-contain rounded-full" />
+            </span>
+          </HoldDoor>
           <h1 className="font-display mt-2 text-white leading-[1.05]">
-            <span className="block text-[44px] font-extrabold tracking-tight onb-title-text">ธรรมยาตรา</span>
-            <span className="block text-[30px] font-extrabold text-[#FCBD1E] onb-title-text">เควสต์</span>
+            <span className="block text-[2.75rem] font-extrabold tracking-tight onb-title-text">ธรรมยาตรา</span>
+            <span className="block text-[1.875rem] font-extrabold text-[#FCBD1E] onb-title-text">เควสต์</span>
           </h1>
           <p className="mt-2 inline-block rounded-full bg-[#172033]/55 px-3 py-1 text-sm font-semibold text-white">
-            พาสปอร์ตสะสมวันรับบุญ · RBK VOLUNTEER
+            {whole('พาสปอร์ตสะสมวันรับบุญ')} · RBK VOLUNTEER
           </p>
         </header>
 
         <div className="flex-1 min-h-6" />
 
         <div className="relative z-10 w-full max-w-md mx-auto px-4 pb-[max(20px,env(safe-area-inset-bottom))]">
-          <GuideDialog pose="wai" monkClass="h-[170px] onb-idle-bob" tone="glass">
+          <GuideDialog pose="wai" monkClass="h-[170px] onb-idle-bob" tone="glass" onHold={onAdmin}>
             สวัสดีครับ! มาออกเดินทางรับบุญ 31 วันไปด้วยกันนะครับ
           </GuideDialog>
           <button
@@ -484,8 +534,8 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
         <div className="relative w-full max-w-md mx-auto px-4 pt-[max(16px,env(safe-area-inset-top))] pb-8 flex flex-col">
           <GuideDialog pose="cheer" monkClass="h-[160px]">
             {entered.level === 'พระ'
-              ? 'นมัสการหลวงพี่ครับ! พาสปอร์ตบุญของหลวงพี่พร้อมแล้ว'
-              : `ยินดีต้อนรับ${shortName ? `คุณ${shortName}` : ''}ครับ! พาสปอร์ตบุญของคุณพร้อมแล้ว`}
+              ? whole('นมัสการหลวงพี่ครับ! พาสปอร์ตบุญของหลวงพี่พร้อมแล้ว')
+              : whole(`ยินดีต้อนรับ${shortName ? `คุณ${shortName}` : ''}ครับ! พาสปอร์ตบุญของคุณพร้อมแล้ว`)}
           </GuideDialog>
 
           <div className="relative mt-4 w-full aspect-[760/555] onb-passport-in" aria-label="พาสปอร์ตบุญของคุณ">
@@ -502,10 +552,10 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
               )}
             </div>
             <div className="absolute left-[13%] right-[54%] top-[47%] text-[#3B2F1E]">
-              <div className="text-[10px] font-bold tracking-wide text-[#8A6D3B]">ผู้ถือพาสปอร์ต</div>
-              <div className="font-display text-[15px] font-extrabold leading-tight line-clamp-2">{entered.name}</div>
-              <div className="mt-1 text-[10px] font-semibold text-[#6B5536] line-clamp-1">{entered.team}</div>
-              <div className="mt-2 text-[10px] font-semibold text-[#6B5536]">31 วัน · ม.ค. 2570</div>
+              <div className="text-[0.75rem] font-bold tracking-wide text-[#8A6D3B]">{whole('ผู้ถือพาสปอร์ต')}</div>
+              <div className="font-display text-[0.9375rem] font-extrabold leading-tight line-clamp-2">{entered.name}</div>
+              <div className="mt-1 text-[0.75rem] font-semibold text-[#6B5536] line-clamp-1">{entered.team}</div>
+              <div className="mt-2 text-[0.75rem] font-semibold text-[#6B5536]">31 วัน · ม.ค. 2570</div>
             </div>
             {/* ตราประทับหน้าขวา + ตรายางกดลง */}
             <div className="absolute left-[56%] top-[24%] w-[30%] aspect-square">
@@ -519,25 +569,30 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
             </div>
           </div>
 
-          {/* แต่ละวันทำอะไร: 3 ขั้นเรียงตามหน้าต่างของวัน (เช็กอิน → ภารกิจ → การ์ดสรุป) */}
+          {/* แต่ละวันทำอะไร: ลานแสงก่อน แล้ว 3 ขั้นตามหน้าต่างของวัน (เช็กอิน → ภารกิจ → การ์ดสรุป) */}
           <section aria-labelledby="onb-daily-steps" className="mt-3 rounded-2xl bg-white/95 border-2 border-[#172033] shadow-[0_3px_0_#172033] p-3.5">
             <h2 id="onb-daily-steps" className="font-display text-base font-extrabold text-[#172033]">
-              แต่ละวันทำ 3 อย่าง
+              แต่ละวันทำอะไรบ้าง
             </h2>
             <ol className="mt-2 space-y-2">
               {[
+                { Icon: null, text: 'เล่นลานแสงของวัน 3 ลาน' },
                 { Icon: QrCode, text: 'ไปถึงจุดรับบุญ สแกน QR หรือกรอกโค้ดที่ป้ายหน้างาน' },
                 { Icon: ListChecks, text: 'ทำภารกิจประจำวัน 4 อย่าง' },
                 { Icon: Star, text: 'ดูการ์ดสรุปดวงบุญของวัน' },
               ].map(({ Icon, text }, i) => (
                 <li key={text} className="flex items-center gap-2.5">
                   <span className="relative w-10 h-10 shrink-0 rounded-xl bg-[#FFFBEB] border-2 border-[#172033] flex items-center justify-center">
-                    <Icon className="w-5 h-5 text-[#B45309]" aria-hidden="true" />
-                    <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#11A2FC] text-white text-[11px] font-extrabold flex items-center justify-center">
+                    {Icon ? (
+                      <Icon className="w-5 h-5 text-[#B45309]" aria-hidden="true" />
+                    ) : (
+                      <img src="/assets/game/lamp-stand-lit.webp" alt="" className="h-8 w-auto" />
+                    )}
+                    <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#11A2FC] text-white text-[0.75rem] font-extrabold flex items-center justify-center">
                       {i + 1}
                     </span>
                   </span>
-                  <span className="text-[15px] font-semibold text-[#172033] leading-snug">{text}</span>
+                  <span className="text-[0.9375rem] font-semibold text-[#172033] leading-snug">{text}</span>
                 </li>
               ))}
             </ol>
@@ -548,11 +603,18 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
 
           <button
             type="button"
-            onClick={() => onEntered(entered.id)}
+            onClick={() => onEntered(entered.id, 'court')}
             className="rbk-btn rbk-btn-gold w-full py-4 mt-4 text-lg font-display focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#11A2FC]/50"
           >
-            <span>ไปที่แผนที่เส้นทาง</span>
+            <span>เล่นลานแสงวันที่ 1</span>
             <ArrowRight className="w-6 h-6" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onEntered(entered.id)}
+            className="rbk-btn rbk-btn-white w-full min-h-12 mt-3 text-base font-display focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#11A2FC]/50"
+          >
+            ไปที่แผนที่เส้นทาง
           </button>
         </div>
       </div>
@@ -579,12 +641,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
         >
           <div className="flex items-center justify-between gap-3">
             <BackButton
-              onClick={() => {
-                setStepError('');
-                setError('');
-                if (regStep > 1) setRegStep(regStep - 1);
-                else setStage('find');
-              }}
+              onClick={stageBack}
             />
             <StepDots step={regStep} total={3} />
             <span className="w-11 text-right text-xs font-extrabold text-[#334155]">{regStep}/3</span>
@@ -638,6 +695,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
                   </label>
                   <input
                     id="firstName"
+                    maxLength={40}
                     type="text"
                     autoComplete="given-name"
                     placeholder={memberLevel === 'พระ' ? 'เช่น พระสมชาย' : 'เช่น กนกวรรณ'}
@@ -653,6 +711,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
                   </label>
                   <input
                     id="lastName"
+                    maxLength={40}
                     type="text"
                     autoComplete="family-name"
                     placeholder={memberLevel === 'พระ' ? 'เช่น ฐิตปุญฺโญ' : 'เช่น ใจดี'}
@@ -668,6 +727,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
                   </label>
                   <input
                     id="nickname"
+                    maxLength={30}
                     type="text"
                     autoComplete="nickname"
                     placeholder="เช่น ลูกแก้ว, ฟ้า"
@@ -686,7 +746,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
                     </div>
                     {possibleMatches.map((m) => (
                       <button
-                        key={m.memberCode}
+                        key={m.ref}
                         type="button"
                         onClick={() => {
                           setQuery(m.fullName);
@@ -700,7 +760,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
                           level={m.level}
                           name={m.fullName}
                           sizeClass="w-10 h-10 text-base"
-                          badgeSizeClass="w-4 h-4 text-[9px]"
+                          badgeSizeClass="w-4 h-4 text-[0.75rem]"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-extrabold text-[#172033] truncate">{m.fullName}</div>
@@ -801,34 +861,43 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
 
   // ───────────────────────── 2. น้องหมีขาวถามชื่อ + ค้นหา ─────────────────────────
   return (
-    <div className="relative min-h-[100dvh] bg-[#EAF6FF]">
+    <div className="relative min-h-[100dvh] flex flex-col bg-[#EAF6FF]">
       <SkyBackdrop />
-      <div className="relative w-full max-w-md mx-auto px-4 pt-[max(12px,env(safe-area-inset-top))] pb-8">
+      <div className="relative flex-1 flex flex-col w-full max-w-md mx-auto px-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(8px,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between gap-3">
-          <BackButton onClick={() => setStage('title')} label="กลับหน้าแรก" />
+          <BackButton onClick={stageBack} label="กลับหน้าแรก" />
           <span className="rounded-full bg-white/90 border border-[#172033]/20 px-3 py-1 text-xs font-bold text-[#334155]">
             ฐาน V-PEACE 7,577 ท่าน
           </span>
         </div>
 
         <div className="mt-2">
-          <GuideDialog pose="present" monkClass="h-[140px]">
+          <GuideDialog pose="present" monkClass="h-[140px]" onHold={onAdmin}>
+            {initialStage === 'find' && firstLight && (
+              <><span className="whitespace-nowrap">เก็บแสงแรกไว้ให้แล้ว</span>{' '}</>
+            )}
             <span className="whitespace-nowrap">ค้นหาชื่อของคุณ</span><span className="whitespace-nowrap">ในรายชื่อ</span> <span className="whitespace-nowrap">V-PEACE ครับ</span> <span className="whitespace-nowrap">พิมพ์ชื่อจริง</span> <span className="whitespace-nowrap">ชื่อเล่น</span> <span className="whitespace-nowrap">หรือรหัสสมาชิกก็ได้</span>
           </GuideDialog>
         </div>
 
         <div className="rbk-card-hero mt-3 p-4 space-y-3">
-          <div className="relative">
-            <label htmlFor="memberSearch" className="sr-only">
-              ค้นหาชื่อของคุณ
+          <div>
+            <label htmlFor="memberSearch" className="block font-display text-lg font-extrabold text-ink">
+              พิมพ์ชื่อของคุณ
             </label>
-            <Search className="w-5 h-5 text-[#11A2FC] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <p id="memberSearchHint" className="text-base leading-snug text-ink-soft">
+              แค่ 2 ตัวอักษรแรกก็พอ <span className="whitespace-nowrap">แล้วเลือกชื่อของคุณ</span>
+            </p>
+          </div>
+          <div className="relative">
+            <Search aria-hidden="true" className="w-5 h-5 text-rbk-sky-deep absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="memberSearch"
               type="search"
               autoComplete="off"
               enterKeyHint="search"
-              placeholder="เช่น ไหม, ลูกแก้ว, หนุ่ม..."
+              aria-describedby="memberSearchHint"
+              placeholder="ชื่อจริงหรือชื่อเล่น"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -851,14 +920,14 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
             )}
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="กรองตามระดับ">
+          {canSearch && <div className="grid grid-cols-2 min-[360px]:grid-cols-4 gap-1.5" role="group" aria-label="กรองตามระดับ">
             {LEVEL_FILTERS.map((lv) => (
               <button
                 key={lv}
                 type="button"
                 aria-pressed={levelFilter === lv}
                 onClick={() => setLevelFilter(lv)}
-                className={`min-h-[44px] px-1 rounded-full text-[13px] font-extrabold border-2 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#11A2FC]/40 cursor-pointer ${
+                className={`min-h-12 px-1 rounded-full text-[0.8125rem] font-extrabold border-2 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#11A2FC]/40 cursor-pointer ${
                   levelFilter === lv
                     ? 'bg-rbk-sky text-ink border-ink shadow-[0_2px_0_#172033]'
                     : 'bg-white text-[#525D73] border-[#CBD5E1] hover:border-[#11A2FC]'
@@ -867,23 +936,25 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
                 {lv === 'all' ? 'ทุกระดับ' : lv}
               </button>
             ))}
-          </div>
+          </div>}
 
-          <div className="flex items-center justify-between text-xs font-bold text-[#525D73] px-1" aria-live="polite">
-            <span>
-              {searching
+          <p className="px-1 text-base font-bold text-ink-soft empty:hidden" aria-live="polite">
+            {typed.length === 1
+              ? 'พิมพ์อีก 1 ตัวอักษร'
+              : canSearch && searching
                 ? 'กำลังค้นหา...'
-                : query.trim()
-                  ? `พบ “${query.trim()}” ${results.length} คน`
-                  : 'ตัวอย่างรายชื่อ — พิมพ์เพื่อค้นหาตัวเอง'}
-            </span>
-          </div>
+                : canSearch && !searchFailed && results.length > 0
+                  ? results.length >= 20
+                    ? 'พบหลายคน พิมพ์ต่ออีกนิดจะหาเจอง่ายขึ้น'
+                    : `พบ ${results.length} คน แตะชื่อของคุณ`
+                  : null}
+          </p>
 
-          <ul className={`space-y-2 ${query.trim() ? 'max-h-[44vh] overflow-y-auto pr-0.5' : ''}`}>
+          <ul className="space-y-2 max-h-[44vh] overflow-y-auto pr-0.5 empty:hidden">
             {visibleResults.map((m) => {
               const badge = STATUS_BADGE[m.status] ?? STATUS_BADGE.other;
               return (
-                <li key={m.memberCode}>
+                <li key={m.ref}>
                   <button
                     type="button"
                     onClick={() => {
@@ -897,7 +968,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
                       level={m.level}
                       name={m.fullName}
                       sizeClass="w-12 h-12 text-lg"
-                      badgeSizeClass="w-5 h-5 text-[10px]"
+                      badgeSizeClass="w-5 h-5 text-[0.75rem]"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="text-base font-extrabold text-[#172033] leading-snug line-clamp-2 break-words">{m.fullName}</div>
@@ -905,7 +976,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
                         {m.department} · {m.level}
                         {m.position ? ` (${m.position})` : ''}
                       </div>
-                      <span className={`mt-1 inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${badge.cls}`}>
+                      <span className={`mt-1 inline-flex items-center gap-1 text-[0.75rem] font-bold px-1.5 py-0.5 rounded-full border ${badge.cls}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
                         {badge.label}
                       </span>
@@ -919,10 +990,19 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
             })}
           </ul>
 
-          {!searching && query.trim() && results.length === 0 && (
+          {searchFailed && (
+            <div role="alert" className="text-center py-4 px-3 rounded-2xl bg-ground border-2 border-line">
+              <p className="text-base font-extrabold text-ink">ยังค้นหาไม่ได้ ลองอีกครั้งเมื่อมีเน็ตนะครับ</p>
+              <button type="button" onClick={() => setSearchAgain((n) => n + 1)} className="rbk-btn rbk-btn-white mt-2 min-h-12 px-5 text-base">
+                ลองใหม่
+              </button>
+            </div>
+          )}
+
+          {!searching && !searchFailed && canSearch && results.length === 0 && (
             <div className="text-center py-5 px-3 rounded-2xl bg-[#F8F9FC] border-2 border-dashed border-[#CBD5E1]">
-              <p className="text-base font-extrabold text-[#172033]">ไม่พบ “{query}”</p>
-              <p className="text-sm text-[#525D73] mt-1">ลองพิมพ์ชื่อเล่น หรือลงทะเบียนใหม่ด้านล่างได้เลยครับ</p>
+              <p role="status" className="text-base font-extrabold text-[#172033]">ไม่พบ “{typed}”</p>
+              <p className="text-sm text-[#525D73] mt-1">ลองพิมพ์ชื่อเล่นหรือรหัสสมาชิกให้ครบทุกตัว หรือลงทะเบียนใหม่ด้านล่างได้เลยครับ</p>
             </div>
           )}
         </div>
@@ -938,8 +1018,19 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
           className="rbk-btn rbk-btn-white w-full py-3 mt-4 text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#11A2FC]/40"
         >
           <UserPlus className="w-5 h-5 text-[#0284C7]" />
-          <span>ยังไม่มีชื่อในระบบ? ลงทะเบียนใหม่</span>
+          <span>ยังไม่มีชื่อ? ลงทะเบียนใหม่</span>
         </button>
+
+        {/* อยู่ล่างสุดและไม่มีกรอบ ให้ผู้เล่นมองผ่าน แต่ผู้จัดงานหาเจอ */}
+        <div className="mt-auto pt-10 text-center">
+          <button
+            type="button"
+            onClick={onAdmin}
+            className="min-h-12 px-5 rounded-xl text-sm text-ink-soft underline decoration-ink-soft/40 underline-offset-4 hover:text-ink hover:decoration-ink active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rbk-sky-deep/40 cursor-pointer"
+          >
+            สำหรับผู้จัดงาน
+          </button>
+        </div>
       </div>
 
       {/* หน้าต่าง "ใช่คุณไหม" */}
@@ -971,7 +1062,7 @@ export function OnboardingView({ onEntered }: OnboardingViewProps) {
             <div className="mt-0.5 text-sm text-[#525D73]">
               {selected.department} · {selected.level}
             </div>
-            <div className="text-xs font-mono text-[#94A3B8]">#{selected.memberCode}</div>
+            <div className="text-xs text-[#525D73]">รหัสสมาชิก {selected.codeHint}</div>
 
             {error && (
               <p role="alert" className="mt-3 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">

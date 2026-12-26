@@ -1,0 +1,53 @@
+/*
+ * แถบบนและแถบล่างของแอป ตอนอยู่แท็บลานแสง: ชุดค่ำจากโทเคน --court-* (court.css)
+ * แท็บอื่นไม่มี data-dusk จึงเป็นชุดกลางวันเดิมทุกอย่าง สองชุดจางเข้าหากันด้วย ::before
+ */
+.app-shell { transition: background-color 420ms ease; }
+.app-shell[data-dusk] { background-color: var(--court-ground); }
+
+.chrome-head,
+.chrome-nav { transition: border-color 420ms ease, box-shadow 420ms ease; }
+.chrome-head::before,
+.chrome-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+.chrome-head::before { background: linear-gradient(180deg, var(--court-surface-high), var(--court-ground)); }
+.chrome-nav::before { background: linear-gradient(180deg, var(--court-surface), var(--court-ground)); }
+
+[data-dusk] :is(.chrome-head, .chrome-nav)::before { opacity: 1; }
+[data-dusk] .chrome-head { border-color: var(--court-line); box-shadow: none; }
+[data-dusk] .chrome-nav { border-color: var(--court-line); box-shadow: none; }
+
+.chrome-name,
+.chrome-pill,
+.chrome-btn,
+.chrome-tab,
+.chrome-tab-icon { transition: color 420ms ease, background-color 420ms ease, border-color 420ms ease, box-shadow 420ms ease, transform 100ms ease; }
+[data-dusk] .chrome-name { color: var(--court-ink); }
+[data-dusk] .chrome-pill { color: var(--court-ink); background: var(--court-ground); border-color: var(--court-line); box-shadow: none; }
+[data-dusk] .chrome-pill > i { background: var(--court-line); }
+[data-dusk] .chrome-btn { color: var(--court-ink); background: var(--court-surface); border-color: var(--court-line); box-shadow: 0 2px 0 var(--court-ground); }
+[data-dusk] .chrome-btn:hover { background: var(--court-line); }
+[data-dusk] .chrome-btn:is([aria-expanded='true'], [aria-pressed='true']) { color: var(--court-ground); background: var(--court-flame-soft); border-color: var(--court-flame-soft); }
+[data-dusk] .chrome-tab { color: var(--court-ink-soft); }
+[data-dusk] .chrome-tab:hover { color: var(--court-ink); }
+[data-dusk] .chrome-tab[aria-current] { color: var(--court-flame-soft); }
+[data-dusk] .chrome-tab-icon { color: var(--court-ink-soft); background: var(--court-surface-high); border-color: var(--court-line); }
+[data-dusk] :is(.chrome-btn, .chrome-tab):focus-visible { outline: 3px solid var(--court-spark); outline-offset: 2px; }
+[data-dusk] .court-nav-lamp.is-active { box-shadow: 0 0 0 3px var(--court-flame-soft), 0 0 22px 2px var(--court-flame); }
+
+/* อักษรใหญ่บนจอแคบ: เหลือดวงบุญ ตราแรงค์อยู่บนการ์ดบุญแล้ว */
+/* อักษรใหญ่บนมือถือทั่วไป: ชื่อแรงค์ถูกตัดเหลือตัวเดียว จึงเหลือแต่ตรา */
+@media (max-width: 479px) { .large-text-mode .chrome-pill > :is(span.truncate, i) { display: none; } }
+@media (max-width: 374px) { .large-text-mode .chrome-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 0.8125rem; line-height: 1.2; } .large-text-mode .chrome-pill > :first-child { display: none; } .large-text-mode .chrome-pill { padding-inline: 0.375rem; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell, .chrome-head, .chrome-nav, .chrome-head::before, .chrome-nav::before,
+  .chrome-name, .chrome-pill, .chrome-btn, .chrome-tab, .chrome-tab-icon { transition: none; }
+}

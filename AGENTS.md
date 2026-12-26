@@ -25,7 +25,7 @@
 - **Tests (`tests/`):** `tests/api.test.mjs` (Node built-in test runner)
 
 ## 3. คำสั่งมาตรฐาน
-- `npm run dev` — รันระบบพัฒนา (API พอร์ต `3888` + Web พอร์ต `5173` โดย Vite proxy `/api` ไปที่ `http://127.0.0.1:3888`)
+- `npm run dev` — รันระบบพัฒนา (API พอร์ต `3988` + Web พอร์ต `5273` โดย Vite proxy `/api` ไปที่ `http://127.0.0.1:3988`)
 - `npm run dev:web` / `npm run dev:api` — รันแยกฝั่ง Frontend / Backend
 - `npm test` — รัน Integration Test (`node --test tests/api.test.mjs`)
 - `npm run build` — ตรวจ TypeScript และ Build (`tsc --noEmit && vite build`)
